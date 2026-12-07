@@ -1,4 +1,5 @@
-//! Perkakas bantu untuk tes: direktori sementara yang membersihkan diri.
+//! Perkakas bantu untuk tes: direktori sementara yang membersihkan diri dan
+//! converter palsu yang menulis berkas tanpa benar-benar mengonversi.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -38,11 +39,12 @@ impl Drop for TempDir {
     }
 }
 
-/// Converter palsu untuk tes: menulis beberapa byte ke berkas hasil memakai
-/// jalur yang sama dengan converter nyata (naming + atomic write).
+/// Converter palsu untuk tes.
 pub(crate) struct StubConverter {
     capabilities: Vec<crate::Capability>,
     requires: Option<crate::Component>,
+    merge: bool,
+    merge_inputs: Vec<crate::Format>,
 }
 
 impl StubConverter {
@@ -50,6 +52,8 @@ impl StubConverter {
         Self {
             capabilities,
             requires: None,
+            merge: false,
+            merge_inputs: Vec::new(),
         }
     }
 
@@ -57,6 +61,19 @@ impl StubConverter {
     pub(crate) fn with_requirement(mut self, component: crate::Component) -> Self {
         self.requires = Some(component);
         self
+    }
+
+    pub(crate) fn with_merge(mut self, inputs: Vec<crate::Format>) -> Self {
+        self.merge = true;
+        self.merge_inputs = inputs;
+        self
+    }
+
+    fn nama_hasil(job: &crate::ConvertJob, pertama: &Path) -> Result<String, crate::ConvertError> {
+        match job.op {
+            crate::JobOp::Convert { target } => crate::naming::output_file_name(pertama, target),
+            crate::JobOp::Merge { .. } => Ok(job.merge_output_name().to_string()),
+        }
     }
 }
 
@@ -68,6 +85,14 @@ impl crate::Converter for StubConverter {
 
     fn requires(&self) -> Option<crate::Component> {
         self.requires
+    }
+
+    fn supports_merge(&self) -> bool {
+        self.merge
+    }
+
+    fn merge_inputs(&self) -> Vec<crate::Format> {
+        self.merge_inputs.clone()
     }
 
     async fn convert(
@@ -82,14 +107,12 @@ impl crate::Converter for StubConverter {
             return Err(crate::ConvertError::Cancelled);
         }
 
-        let input = job
+        let pertama = job
             .inputs
             .first()
-            .map(std::path::PathBuf::from)
+            .map(PathBuf::from)
             .ok_or(crate::ConvertError::InvalidInputCount { count: 0 })?;
-        let target = job.target();
-        let output =
-            crate::naming::output_path(&input, target, std::path::Path::new(&job.output_dir))?;
+        let output = Path::new(&job.output_dir).join(Self::nama_hasil(job, &pertama)?);
 
         progress.send(crate::Progress::new(&job.id, 50.0, "stub"));
 

@@ -62,7 +62,12 @@ impl Converter for ImageAdapter {
             .first()
             .ok_or(ConvertError::InvalidInputCount { count: 0 })?;
         let input_path = PathBuf::from(masukan);
-        let target = job.target();
+        let target = job
+            .convert_target()
+            .ok_or(ConvertError::UnsupportedConversion {
+                from: Format::Jpg,
+                to: Format::Png,
+            })?;
 
         let terdeteksi = detect_format(&input_path)?;
         if !self

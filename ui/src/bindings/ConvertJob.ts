@@ -2,7 +2,7 @@
 import type { JobOp } from "./JobOp";
 
 /**
- * Satu pekerjaan konversi.
+ * Satu pekerjaan konversi atau penggabungan.
  *
  * Jalur berkas dikirim sebagai teks agar bisa lewat IPC Tauri tanpa
  * perbedaan platform.
@@ -13,9 +13,14 @@ export type ConvertJob = {
  */
 id: string, 
 /**
- * Berkas masukan. `Convert` pada Tahap 1 mengharapkan tepat 1 berkas.
+ * Berkas masukan, dalam urutan yang diinginkan pengguna.
  */
 inputs: Array<string>, 
+/**
+ * Rentang halaman per berkas, selaras indeks dengan `inputs`
+ * (mis. `"1-3,5"`). Kosong atau `""` berarti semua halaman.
+ */
+page_ranges: Array<string>, 
 /**
  * Operasi yang diminta.
  */

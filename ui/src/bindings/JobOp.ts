@@ -2,10 +2,14 @@
 import type { Format } from "./Format";
 
 /**
- * Operasi yang diminta. Merge PDF (banyak-ke-satu) menyusul di Tahap 2.
+ * Operasi yang diminta.
  */
 export type JobOp = { "convert": { 
 /**
  * Format tujuan.
  */
-target: Format, } };
+target: Format, } } | { "merge": { 
+/**
+ * Nama berkas hasil. `None` berarti `gabungan.pdf`.
+ */
+output_name: string | null, } };

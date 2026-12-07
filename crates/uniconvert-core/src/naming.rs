@@ -40,9 +40,48 @@ fn identitas(path: &Path) -> PathBuf {
     }
 }
 
+/// Membersihkan nama berkas PDF yang diminta pengguna.
+///
+/// Membuang komponen folder, mengganti karakter terlarang Windows, memastikan
+/// ekstensi `.pdf`, dan memakai `gabungan.pdf` bila hasilnya kosong.
+pub fn pdf_output_name(diminta: &str) -> String {
+    let tanpa_folder = diminta.rsplit(['\\', '/']).next().unwrap_or(diminta).trim();
+
+    let dibersihkan: String = tanpa_folder
+        .chars()
+        .map(|karakter| {
+            if matches!(karakter, '<' | '>' | ':' | '"' | '|' | '?' | '*') || karakter.is_control()
+            {
+                '-'
+            } else {
+                karakter
+            }
+        })
+        .collect();
+
+    let tanpa_spasi = dibersihkan.trim().trim_matches('.');
+    if tanpa_spasi.is_empty() {
+        return "gabungan.pdf".to_string();
+    }
+
+    if tanpa_spasi.to_ascii_lowercase().ends_with(".pdf") {
+        tanpa_spasi.to_string()
+    } else {
+        format!("{tanpa_spasi}.pdf")
+    }
+}
+
+/// Jalur lengkap berkas PDF hasil penggabungan.
+pub fn merge_output_path(output_dir: &Path, diminta: &str) -> PathBuf {
+    output_dir.join(pdf_output_name(diminta))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ensure_not_overwriting_input, output_file_name, output_path};
+    use super::{
+        ensure_not_overwriting_input, merge_output_path, output_file_name, output_path,
+        pdf_output_name,
+    };
     use crate::testkit::TempDir;
     use crate::{ConvertError, Format};
     use std::path::Path;
@@ -102,5 +141,35 @@ mod tests {
         std::fs::write(&masukan, b"isi").expect("tulis berkas uji");
 
         ensure_not_overwriting_input(&masukan, &hasil).expect("harus diizinkan");
+    }
+
+    #[test]
+    fn nama_pdf_dibersihkan_dan_berekstensi_pdf() {
+        assert_eq!(pdf_output_name("hasil"), "hasil.pdf");
+        assert_eq!(pdf_output_name("hasil.PDF"), "hasil.PDF");
+        assert_eq!(pdf_output_name("  laporan  "), "laporan.pdf");
+    }
+
+    #[test]
+    fn komponen_folder_dan_karakter_terlarang_dibuang() {
+        assert_eq!(
+            pdf_output_name("C:\\data\\rahasia\\gabung.pdf"),
+            "gabung.pdf"
+        );
+        assert_eq!(pdf_output_name("../../evil"), "evil.pdf");
+        assert_eq!(pdf_output_name("a:b*c?d.pdf"), "a-b-c-d.pdf");
+    }
+
+    #[test]
+    fn nama_kosong_memakai_bawaan() {
+        assert_eq!(pdf_output_name(""), "gabungan.pdf");
+        assert_eq!(pdf_output_name("   "), "gabungan.pdf");
+        assert_eq!(pdf_output_name("..."), "gabungan.pdf");
+    }
+
+    #[test]
+    fn jalur_hasil_merge_berada_di_folder_tujuan() {
+        let jalur = merge_output_path(Path::new("C:\\data\\hasil"), "gabung.pdf");
+        assert_eq!(jalur, Path::new("C:\\data\\hasil\\gabung.pdf"));
     }
 }

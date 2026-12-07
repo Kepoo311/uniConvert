@@ -48,6 +48,38 @@ pub enum ConvertError {
     #[error("Hasil tidak bisa ditulis sebagai {format}: {reason}")]
     EncodeFailed { format: Format, reason: String },
 
+    /// PDF terkunci kata sandi; pembukaan bersandi belum didukung.
+    #[error("PDF terenkripsi atau bersandi tidak bisa dibuka: {path}")]
+    PdfEncrypted { path: String },
+
+    /// Struktur PDF rusak atau terpotong.
+    #[error("PDF rusak atau terpotong: {path} ({reason})")]
+    PdfCorrupt { path: String, reason: String },
+
+    /// Berkas masukan yang sama dimasukkan lebih dari sekali.
+    #[error("Berkas masukan yang sama dimasukkan lebih dari sekali: {path}")]
+    DuplicateInput { path: String },
+
+    /// Teks rentang halaman tidak bisa dibaca.
+    #[error("Rentang halaman tidak valid (\"{range}\"): {reason}")]
+    InvalidPageRange { range: String, reason: String },
+
+    /// Rentang halaman melewati jumlah halaman berkas.
+    #[error("Rentang halaman \"{range}\" melewati jumlah halaman {path} ({total_pages} halaman)")]
+    PageRangeOutOfBounds {
+        path: String,
+        range: String,
+        total_pages: u32,
+    },
+
+    /// Berkas tidak punya halaman yang bisa diolah.
+    #[error("Berkas tidak punya halaman: {path}")]
+    EmptyDocument { path: String },
+
+    /// Format masukan tidak bisa digabung menjadi PDF.
+    #[error("Format {format} tidak bisa digabung menjadi PDF: {path}")]
+    UnsupportedMergeInput { path: String, format: Format },
+
     /// Pekerjaan dihentikan oleh pengguna.
     #[error("Operasi dibatalkan")]
     Cancelled,
@@ -74,6 +106,13 @@ impl ConvertError {
             ConvertError::LimitExceeded { .. } => "limit_exceeded",
             ConvertError::DecodeFailed { .. } => "decode_failed",
             ConvertError::EncodeFailed { .. } => "encode_failed",
+            ConvertError::PdfEncrypted { .. } => "pdf_encrypted",
+            ConvertError::PdfCorrupt { .. } => "pdf_corrupt",
+            ConvertError::DuplicateInput { .. } => "duplicate_input",
+            ConvertError::InvalidPageRange { .. } => "invalid_page_range",
+            ConvertError::PageRangeOutOfBounds { .. } => "page_range_out_of_bounds",
+            ConvertError::EmptyDocument { .. } => "empty_document",
+            ConvertError::UnsupportedMergeInput { .. } => "unsupported_merge_input",
             ConvertError::Cancelled => "cancelled",
             ConvertError::Io(_) => "io_error",
             ConvertError::Internal { .. } => "internal_error",

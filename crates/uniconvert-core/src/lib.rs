@@ -35,9 +35,11 @@ pub use detect::{detect_format, DetectedFormat, DetectionSource};
 pub use error::{ConvertError, Result};
 pub use format::Format;
 pub use job::{ConvertJob, JobOp};
-pub use naming::{ensure_not_overwriting_input, output_file_name, output_path};
+pub use naming::{
+    ensure_not_overwriting_input, merge_output_path, output_file_name, output_path, pdf_output_name,
+};
 pub use output::ConvertOutput;
-pub use pipeline::run_convert;
+pub use pipeline::{run_convert, run_merge};
 pub use progress::{Progress, ProgressSender};
 pub use registry::Registry;
 

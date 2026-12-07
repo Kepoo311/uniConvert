@@ -63,6 +63,7 @@ fn job(masukan: &Path, tujuan: &Path) -> ConvertJob {
     ConvertJob {
         id: "tes-integrasi".to_string(),
         inputs: vec![masukan.display().to_string()],
+        page_ranges: Vec::new(),
         op: JobOp::Convert {
             target: Format::Png,
         },
