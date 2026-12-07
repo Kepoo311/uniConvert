@@ -1,16 +1,17 @@
 //! Command Tauri yang dipanggil UI (PRD 6.5).
 //!
-//! Tahap 1 menyediakan dua command: `list_targets` (format tujuan yang valid
-//! untuk sebuah berkas) dan `convert_file` (satu pekerjaan konversi). Antrean
-//! batch lewat `start_queue` menyusul pada Tahap 3.
+//! Saat ini tersedia: `list_targets` (format tujuan yang valid untuk sebuah
+//! berkas), `convert_file` (konversi satu berkas), `list_merge_inputs`
+//! (format yang bisa digabung), dan `merge_pdfs` (banyak berkas → satu PDF).
+//! Antrean batch lewat `start_queue` menyusul pada Tahap 3.
 
 use serde::Serialize;
 use std::path::Path;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::sync::mpsc;
 use uniconvert_core::{
-    detect_format, new_token, run_convert, ConvertJob, ConvertOutput, DetectedFormat, Format,
-    ProgressSender,
+    detect_format, new_token, run_convert, run_merge, ConvertJob, ConvertOutput, DetectedFormat,
+    Format, ProgressSender,
 };
 
 use crate::error::CommandError;
@@ -30,6 +31,13 @@ pub struct TargetsResult {
     pub targets: Vec<Format>,
 }
 
+/// Jenis pekerjaan yang dijalankan lewat jalur event yang sama.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Operasi {
+    Konversi,
+    Gabung,
+}
+
 /// Menentukan format berkas dan target konversi yang valid (FR-02, FR-03).
 #[tauri::command]
 pub fn list_targets(app: AppHandle, path: String) -> Result<TargetsResult, CommandError> {
@@ -40,12 +48,33 @@ pub fn list_targets(app: AppHandle, path: String) -> Result<TargetsResult, Comma
     Ok(TargetsResult { detected, targets })
 }
 
+/// Format masukan yang bisa digabung menjadi satu PDF (FR-07).
+#[tauri::command]
+pub fn list_merge_inputs(app: AppHandle) -> Vec<Format> {
+    app.state::<AppState>().registry.merge_inputs()
+}
+
 /// Menjalankan satu pekerjaan konversi sampai hasil tertulis.
 ///
 /// Progres dan hasil dikirim sebagai event (`job-progress`, `job-finished`,
 /// `job-failed`) sehingga UI tidak perlu polling.
 #[tauri::command]
 pub async fn convert_file(app: AppHandle, job: ConvertJob) -> Result<ConvertOutput, CommandError> {
+    jalankan(app, job, Operasi::Konversi).await
+}
+
+/// Menggabungkan banyak berkas menjadi satu PDF (FR-07).
+#[tauri::command]
+pub async fn merge_pdfs(app: AppHandle, job: ConvertJob) -> Result<ConvertOutput, CommandError> {
+    jalankan(app, job, Operasi::Gabung).await
+}
+
+/// Jalur bersama: menjalankan job, memompa progres ke event, lalu melaporkan hasil.
+async fn jalankan(
+    app: AppHandle,
+    job: ConvertJob,
+    operasi: Operasi,
+) -> Result<ConvertOutput, CommandError> {
     let registry = app.state::<AppState>().registry.clone();
     let job_id = job.id.clone();
 
@@ -65,7 +94,11 @@ pub async fn convert_file(app: AppHandle, job: ConvertJob) -> Result<ConvertOutp
         }
     });
 
-    let hasil = run_convert(&registry, &job, ProgressSender::new(sender), new_token()).await;
+    let pengirim = ProgressSender::new(sender);
+    let hasil = match operasi {
+        Operasi::Konversi => run_convert(&registry, &job, pengirim, new_token()).await,
+        Operasi::Gabung => run_merge(&registry, &job, pengirim, new_token()).await,
+    };
 
     // Tunggu pompa selesai agar tidak ada progres yang hilang.
     if let Err(error) = pemompa.await {
@@ -105,10 +138,22 @@ mod tests {
     use uniconvert_core::{DetectedFormat, DetectionSource, Format};
 
     #[test]
-    fn registry_tahap_1_hanya_menyediakan_jpg_ke_png() {
+    fn registry_tahap_2_tetap_menyediakan_jpg_ke_png() {
         let registry = build_registry();
         assert_eq!(registry.targets_for(Format::Jpg), vec![Format::Png]);
         assert!(registry.targets_for(Format::Pdf).is_empty());
+    }
+
+    #[test]
+    fn registry_tahap_2_menyediakan_merge_pdf() {
+        let registry = build_registry();
+        assert!(
+            registry.find_merge().is_some(),
+            "adapter PDF harus terdaftar"
+        );
+        let masukan = registry.merge_inputs();
+        assert!(masukan.contains(&Format::Pdf));
+        assert!(masukan.contains(&Format::Jpg));
     }
 
     #[test]

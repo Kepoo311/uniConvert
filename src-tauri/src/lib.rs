@@ -1,6 +1,6 @@
 //! UniConvert — aplikasi Tauri: merangkai registry converter dan command UI.
 //!
-//! Pada Tahap 1 hanya `adapter-image` yang terdaftar (jalur JPG → PNG).
+//! Tahap 1: `adapter-image` (JPG → PNG). Tahap 2: `adapter-pdf` (merge PDF).
 
 #![forbid(unsafe_code)]
 
@@ -22,11 +22,12 @@ pub use state::AppState;
 
 /// Registry converter native untuk tahap ini.
 ///
-/// Adapter baru (PDF, data, teks, arsip, FFmpeg) didaftarkan pada tahapnya
+/// Adapter baru (data, teks, arsip, FFmpeg) didaftarkan pada tahapnya
 /// masing-masing sesuai PRD bagian 12.
 pub fn build_registry() -> Registry {
     let mut registry = Registry::new();
     registry.register(adapter_image::ImageAdapter::shared());
+    registry.register(Arc::new(adapter_pdf::PdfAdapter::new()));
     registry
 }
 
@@ -41,7 +42,9 @@ pub fn run() {
         .manage(state)
         .invoke_handler(tauri::generate_handler![
             commands::list_targets,
-            commands::convert_file
+            commands::convert_file,
+            commands::list_merge_inputs,
+            commands::merge_pdfs
         ])
         .build(tauri::generate_context!());
 
