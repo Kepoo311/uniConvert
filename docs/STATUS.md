@@ -362,3 +362,91 @@ Setelah tiap tahap: (1) apa yang selesai, (2) hasil terukur, (3) keputusan tekni
 
 
 
+
+---
+
+# Tahap 2 — Merge PDF (selesai)
+
+Bagian ini catatan tambahan setelah Tahap 1. Bagian 1–16 di atas tetap berlaku.
+
+## T2.1 Yang ditambahkan
+
+- Crate `crates/adapter-pdf` (`lopdf` 0.48.0, `default-features = false`):
+  merge PDF dan gambar menjadi satu PDF, rentang halaman per berkas
+  (`"1-3,5"`, `"2-"`, `"-4"`, `"1;3"`), atribut halaman (`MediaBox`,
+  `CropBox`, `Resources`, `Rotate`) tetap terjaga termasuk yang diwarisi dari
+  pohon `/Pages` lama.
+- Crate `crates/uji-pdf` (dev-only, `publish = false`): pembangun PDF uji
+  berisi teks "Halaman N" + direktori sementara.
+- `uniconvert-core`: `JobOp::Merge { output_name }`, `ConvertJob.page_ranges`,
+  `ConvertJob::convert_target()`/`page_range_for()`/`merge_output_name()`,
+  `Converter::supports_merge()`/`merge_inputs()`, `Registry::find_merge()`/
+  `merge_inputs()`/`converter_count()`, `run_merge()`, error baru
+  (`pdf_encrypted`, `pdf_corrupt`, `duplicate_input`, `invalid_page_range`,
+  `page_range_out_of_bounds`, `empty_document`, `unsupported_merge_input`),
+  dan `naming::pdf_output_name()`/`merge_output_path()`.
+- Tauri: command `list_merge_inputs` dan `merge_pdfs`; `convert_file` dan
+  `merge_pdfs` berbagi satu jalur event (`job-progress`, `job-finished`,
+  `job-failed`).
+- UI: tab **Konversi** / **Gabung PDF**. Panel gabung punya daftar berkas
+  urut ulang (drag antar baris + tombol ↑/↓ untuk aksesibilitas), input
+  rentang halaman per berkas, nama hasil, folder hasil, progres, dan hasil.
+- Korpus uji `tests/samples/pdf/`: normal 3 halaman, 10 halaman, ukuran
+  berbeda (A4/Letter/kustom), rotasi 90 & 270, atribut warisan, tanpa halaman,
+  nama ber-Unicode + spasi, rusak-terpotong, bukan-PDF, dan `terenkripsi.pdf`.
+
+## T2.2 Keputusan teknis (dan alasannya)
+
+1. **Algoritma merge**: setiap dokumen sumber diimpor utuh ke dokumen hasil
+   dengan `renumber_objects_with(next_id)` sehingga ID objek unik antarberkas;
+   halaman terpilih dirujuk dari satu pohon `/Pages` baru dan `/Parent`-nya
+   diarahkan ke pohon baru. Atribut warisan disalin ke halaman sebelum
+   `/Parent` diganti (kalau tidak, ukuran/rotasi hilang). Objek yatim
+   (katalog & pohon lama) dibuang dengan `prune_objects()`.
+2. **Halaman gambar**: JPEG disalin apa adanya dengan `/Filter /DCTDecode`
+   (tanpa rekompresi, cepat dan tidak menurunkan mutu); format lain
+   didekode lalu dikompres Flate. Ukuran halaman = ukuran piksel dalam poin.
+3. **PDF terenkripsi ditolak** dengan pesan jelas (`pdf_encrypted`), bukan
+   diminta sandi. Alasannya: PRD mengizinkan penolakan, dan menambah kolom
+   sandi ke `ConvertJob` menambah permukaan API + risiko menyimpan sandi di
+   state UI. Bila nanti diinginkan, `lopdf` sudah punya `load_with_password`.
+4. **Berkas duplikat ditolak** (`duplicate_input`) — sesuai permintaan Tahap 2
+   untuk menangani kasus ini dengan pesan jelas.
+5. **Batas aman**: 512 MB per berkas, 2.000 halaman total, peringatan progres
+   untuk berkas ≥ 100 MB. Angka ini disetujui pemilik proyek; ubah di
+   `crates/adapter-pdf/src/merge.rs`.
+6. **`lopdf` tanpa `default-features`** (tanpa `chrono`, tanpa `rayon`) agar
+   biner tetap ringan; tidak ada pemakai fitur itu di jalur merge.
+7. **Tidak memakai `printpdf`** (disebut PRD untuk gambar→PDF): seluruh
+   penulisan halaman gambar cukup dengan `lopdf` + `image` yang sudah ada,
+   sehingga satu dependensi berat tidak perlu ditambahkan.
+8. **Progres & pembatalan**: merge berjalan di `spawn_blocking`, mengirim
+   progres per berkas dan memeriksa `CancellationToken` di antara berkas.
+9. **Oracle qpdf**: `tests/merge_pipeline.rs` menjalankan `qpdf --check` bila
+   qpdf ada di PATH atau di `C:\Program Files\qpdf\bin\qpdf.exe`; jika tidak
+   ada, validasi internal dipakai. Tes tidak pernah gagal hanya karena qpdf
+   tidak terpasang.
+
+## T2.3 Batasan yang masih ada
+
+- Pratinjau miniatur halaman belum ada (P1 menurut PRD).
+- PDF bersandi belum bisa dibuka (ditolak dengan pesan).
+- Halaman hasil memakai `/Rotate` sumber; isi halaman tidak diputar ulang
+  secara geometris (perilaku viewer PDF normal, tetapi bukan "flatten").
+- Gambar non-JPEG disimpan sebagai RGB Flate (tanpa optimasi palet/alpha),
+  jadi hasil bisa lebih besar daripada aslinya untuk PNG besar.
+- Batas 2.000 halaman/512 MB masih angka tetap, belum bisa diatur pengguna.
+
+## T2.4 Cara menjalankan hal-hal khusus Tahap 2
+
+```powershell
+cargo bench -p adapter-pdf --bench merge                                  # waktu merge
+cargo test -p adapter-pdf --release --test ukur_merge -- --ignored --nocapture
+cargo test -p adapter-pdf --test generate_samples -- --ignored --nocapture # buat ulang sampel
+npm run bindings                                                         # regenerate tipe TS
+```
+
+`tests/samples/pdf/terenkripsi.pdf` adalah fixture tetap (AES-256, sandi
+pengguna `rahasia`) yang dibuat sekali dengan qpdf; perintahnya ada di
+`docs/BASELINE.md` bagian 10. qpdf bukan bagian aplikasi dan tidak dibundel.
+

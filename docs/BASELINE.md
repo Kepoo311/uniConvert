@@ -150,3 +150,83 @@ Skrip mencetak: ukuran biner, ukuran installer, waktu start (3 run), memori
 idle proses aplikasi, memori proses WebView2, dan total. Hasil Tahap 1 di atas
 dipakai sebagai acuan regresi pada tahap berikutnya.
 
+## 9. Hasil Tahap 2 (Merge PDF)
+
+Lingkungan ukur sama dengan Tahap 1 (laptop pengembangan, Windows 11 x64,
+profil `release`). Perintah dan angka mentah ada di bagian 10.
+
+### 9.1 Kecepatan merge (target PRD Milestone 1: 10 PDF / ±100 halaman < 3 detik)
+
+| Ukuran kerja | Metode | Hasil | Ambang | Status |
+| --- | --- | --- | --- | --- |
+| 10 PDF × 10 halaman (100 halaman) | `cargo bench` (criterion, 20 sampel) | **11,3 – 11,7 ms** (rata-rata 11,5 ms) | < 3.000 ms | Lulus, sisa 260× |
+| 10 PDF × 10 halaman lewat adapter + tulis berkas | `tests/ukur_merge.rs`, 20 ulangan | **8 ms** per merge | < 3.000 ms | Lulus |
+| 10 PDF × 50 halaman (500 halaman) | `tests/ukur_merge.rs`, 30 ulangan | **15 ms** per merge | < 3.000 ms | Lulus |
+
+Ukuran berkas hasil untuk 500 halaman: 122.750 byte (tanpa gambar).
+
+### 9.2 Memori puncak proses saat merge
+
+| Skenario | Metrik | Hasil |
+| --- | --- | --- |
+| Merge 10 PDF × 50 halaman, 30 kali (proses tes `release`) | `PeakWorkingSet64` (dipantau eksternal tiap 30 ms) | **8,1 MB** |
+| Merge 10 PDF × 10 halaman, 20 kali | `PeakWorkingSet64` | 6,3 MB |
+
+Catatan: angka ini memori **proses pengukuran**, bukan memori aplikasi Tauri
+(WebView2 tidak ikut karena merge dipanggil dari tes Rust). Semua PDF uji
+berisi teks saja, jadi angka ini batas bawah; berkas dengan gambar tertanam
+akan lebih tinggi (gambar disimpan di memori dokumen lopdf).
+
+### 9.3 Ukuran UI (hasil `npm run build`)
+
+| Berkas | Tahap 1 | Tahap 2 | Selisih |
+| --- | --- | --- | --- |
+| JS | 244 kB (74,7 kB gzip) | **251,11 kB (76,31 kB gzip)** | +7,1 kB |
+| CSS | 2,97 kB | **4,38 kB (1,38 kB gzip)** | +1,4 kB |
+
+Kenaikan wajar: dua panel (konversi & gabung), tab, dan gaya daftar berkas.
+
+### 9.4 Pengujian
+
+| Lapisan | Jumlah | Catatan |
+| --- | --- | --- |
+| Rust aktif | **134 tes** | `cargo test --workspace` lulus semua |
+| UI | **20 tes** | `npm run test` lulus semua |
+
+Rincian Rust: `uniconvert-core` 75, `adapter-image` 8, `adapter-pdf` 35
+(22 unit + 12 integrasi + 1 properti), `uji-pdf` 5, `uniconvert` (Tauri) 11.
+Dua tes pengukuran (`ukur_merge`, `ukur_merge_besar`) dan generator sampel
+sengaja `#[ignore]` karena bergantung perangkat/berkas keluaran.
+
+### 9.5 Validasi oracle independen
+
+`qpdf 12.4.3` (dipasang manual, **tidak dibundel**, hanya alat uji) menjalankan
+`qpdf --check` pada hasil merge: **lulus** untuk hasil 6 halaman, 8 halaman
+(campuran ukuran + rotasi), dan hasil yang menyertakan halaman gambar. Bila
+qpdf tidak ada di PATH, tes otomatis memakai validasi internal (muat ulang,
+periksa `/Root` → `/Pages` → `/Count`, lalu ekstrak teks tiap halaman) sehingga
+tes tidak gagal hanya karena alat bantu tidak terpasang.
+
+## 10. Cara mengukur ulang (Tahap 2)
+
+```powershell
+# waktu merge (criterion, profil release)
+cargo bench -p adapter-pdf --bench merge
+
+# jalur penuh + ukur memori puncak (pantau eksternal, contoh PowerShell)
+cargo test -p adapter-pdf --release --test ukur_merge -- --ignored --nocapture
+Get-Process -Name 'ukur_merge*' | Select-Object PeakWorkingSet64
+
+# berkas sampel uji (hanya bila perlu dibuat ulang)
+cargo test -p adapter-pdf --test generate_samples -- --ignored --nocapture
+```
+
+Berkas `tests/samples/pdf/terenkripsi.pdf` dibuat sekali dengan qpdf
+(AES-256, sandi pengguna `rahasia`) dan disimpan sebagai fixture:
+
+```powershell
+& 'C:\Program Files\qpdf\bin\qpdf.exe' --encrypt 'rahasia' 'rahasia-owner' 256 -- `
+    'tests\samples\pdf\normal-3-halaman.pdf' 'tests\samples\pdf\terenkripsi.pdf'
+```
+
+

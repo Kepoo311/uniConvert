@@ -14,6 +14,11 @@ Dokumen acuan: [`docs/PRD.md`](docs/PRD.md) (v1.2). Hasil ukur terbaru:
 Tahap 1 (Fondasi) selesai: jalur end-to-end **JPG → PNG** berfungsi dari UI,
 tema gelap, ikon aplikasi, dan CI dasar.
 
+Tahap 2 (Merge PDF) selesai: menggabungkan banyak PDF dan gambar menjadi satu
+PDF lewat tab **Gabung PDF**, dengan urutan bebas (drag) dan rentang halaman
+per berkas (`1-3,5`). Ukuran dan rotasi halaman dipertahankan; PDF terenkripsi,
+berkas rusak, dan berkas duplikat ditolak dengan pesan jelas.
+
 ## Prasyarat
 
 - Rust stable (MSVC) + Visual Studio Build Tools (workload C++)
@@ -46,6 +51,8 @@ Cargo.toml            # workspace Rust
 crates/
   uniconvert-core/    # Format, Capability, ConvertJob, trait Converter, registry, pipeline
   adapter-image/      # adapter gambar native (crate image)
+  adapter-pdf/        # adapter PDF native (lopdf): merge, rentang halaman, gambar -> PDF
+  uji-pdf/            # pembangun PDF untuk tes & benchmark (bukan bagian aplikasi)
 src-tauri/            # aplikasi Tauri, command, event, capabilities
 ui/                   # React + TypeScript (root Vite)
   src/bindings/       # tipe TS hasil generate ts-rs dari struct Rust
