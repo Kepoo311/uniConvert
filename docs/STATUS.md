@@ -426,6 +426,14 @@ Bagian ini catatan tambahan setelah Tahap 1. Bagian 1–16 di atas tetap berlaku
    qpdf ada di PATH atau di `C:\Program Files\qpdf\bin\qpdf.exe`; jika tidak
    ada, validasi internal dipakai. Tes tidak pernah gagal hanya karena qpdf
    tidak terpasang.
+10. **Ambang memori PRD 8.1 disesuaikan (keputusan pemilik proyek, disetujui
+    pada Tahap 2)**: `/150 MB` total termasuk WebView2 tidak realistis (Tahap 1
+    mengukur 347–359 MB total; WebView2 saja sudah ratusan MB dan bukan bagian
+    yang bisa dikendalikan aplikasi). Ambang yang dipakai sekarang:
+    **total < 450 MB** (headroom ±25% dari hasil ukur) **dan** memori proses
+    aplikasi sendiri dilaporkan terpisah sebagai metrik utama (26,5 MB idle).
+    Perubahan ini akan dicatat di revisi PRD berikutnya; berkas `docs/PRD.md`
+    tidak diubah pada tahap ini.
 
 ## T2.3 Batasan yang masih ada
 
