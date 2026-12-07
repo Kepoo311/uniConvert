@@ -11,6 +11,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 
 import type { ConvertJob } from "./bindings/ConvertJob";
 import type { ConvertOutput } from "./bindings/ConvertOutput";
+import type { Format } from "./bindings/Format";
 import type { JobProgressEvent } from "./bindings/JobProgressEvent";
 import type { TargetsResult } from "./bindings/TargetsResult";
 
@@ -22,6 +23,16 @@ export function listTargets(path: string): Promise<TargetsResult> {
 /** Menjalankan satu pekerjaan konversi. */
 export function convertFile(job: ConvertJob): Promise<ConvertOutput> {
   return invoke<ConvertOutput>("convert_file", { job });
+}
+
+/** Menggabungkan banyak berkas menjadi satu PDF (FR-07). */
+export function mergePdfs(job: ConvertJob): Promise<ConvertOutput> {
+  return invoke<ConvertOutput>("merge_pdfs", { job });
+}
+
+/** Format masukan yang bisa digabung menjadi satu PDF. */
+export function listMergeInputs(): Promise<Format[]> {
+  return invoke<Format[]>("list_merge_inputs");
 }
 
 /** Berlangganan progres pekerjaan (event `job-progress`). */
@@ -48,6 +59,19 @@ export async function pickFile(): Promise<string | null> {
     title: "Pilih berkas untuk dikonversi",
   });
   return typeof hasil === "string" ? hasil : null;
+}
+
+/** Dialog pemilih beberapa berkas (FR-07: gabung banyak berkas). */
+export async function pickFiles(): Promise<string[]> {
+  const hasil = await open({
+    multiple: true,
+    directory: false,
+    title: "Pilih berkas PDF atau gambar untuk digabung",
+  });
+  if (Array.isArray(hasil)) {
+    return hasil;
+  }
+  return typeof hasil === "string" ? [hasil] : [];
 }
 
 /** Dialog pemilih folder tujuan (FR-05, versi sederhana). */

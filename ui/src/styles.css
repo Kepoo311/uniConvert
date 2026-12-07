@@ -225,3 +225,115 @@ footer {
   font-size: 12px;
   text-align: center;
 }
+
+/* --- Tab mode kerja (konversi / gabung PDF) --- */
+.tab {
+  display: flex;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.tab button {
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.tab button[aria-selected="true"] {
+  color: var(--text);
+  border-color: var(--accent-strong);
+  background: #142234;
+  font-weight: 600;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* --- Daftar berkas untuk digabung (FR-07) --- */
+.daftar-berkas {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.baris-berkas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #0f1828;
+}
+
+.baris-berkas.menyeret {
+  border-color: var(--accent);
+}
+
+.pegangan {
+  cursor: grab;
+  color: var(--text-muted);
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.nama-berkas {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+input[type="text"] {
+  font: inherit;
+  background: #1a2437;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+input[type="text"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.baris-berkas input.rentang {
+  width: 110px;
+  flex: 0 0 auto;
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12.5px;
+}
+
+input.rentang.salah {
+  border-color: var(--danger);
+}
+
+.kecil-tombol {
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  flex: 0 0 auto;
+}
+
+.salah {
+  color: color-mix(in srgb, var(--danger) 80%, white);
+}
+
+code {
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: 12px;
+  color: var(--text);
+}
+

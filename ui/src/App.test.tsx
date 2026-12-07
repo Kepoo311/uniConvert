@@ -12,6 +12,8 @@ vi.mock("./api", async (importOriginal) => {
     ...asli,
     listTargets: vi.fn(),
     convertFile: vi.fn(),
+    mergePdfs: vi.fn(),
+    pickFiles: vi.fn(),
     onJobProgress: vi.fn(async () => () => {}),
     onDragDrop: vi.fn(async () => () => {}),
     pickFile: vi.fn(),
@@ -65,6 +67,7 @@ describe("App", () => {
 
     const job = vi.mocked(api.convertFile).mock.calls[0]?.[0];
     expect(job?.inputs).toEqual([BERKAS_CONTOH]);
+    expect(job?.page_ranges).toEqual([]);
     expect(job?.op).toEqual({ convert: { target: "png" } });
     expect(job?.output_dir).toBe("C:\\data");
 
@@ -101,5 +104,24 @@ describe("App", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("tidak bisa dibaca");
     expect(screen.getByRole("button", { name: /konversi ke png/i })).toBeEnabled();
+  });
+
+  it("berpindah ke mode gabung PDF lewat tab", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(screen.getByRole("tab", { name: "Konversi" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+
+    await user.click(screen.getByRole("tab", { name: "Gabung PDF" }));
+
+    expect(screen.getByRole("tab", { name: "Gabung PDF" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByLabelText("Area jatuhkan berkas untuk digabung")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Area jatuhkan berkas")).not.toBeInTheDocument();
   });
 });
