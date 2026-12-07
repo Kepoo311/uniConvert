@@ -1,0 +1,87 @@
+// Panggilan IPC bertipe ke backend Rust.
+//
+// Tipe data berasal dari struct Rust (dibuat oleh ts-rs ke ./bindings), jadi
+// kontraknya tidak pernah disalin manual. Nama command sama dengan nama fungsi
+// Rust pada src-tauri (PRD 6.5).
+
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { open } from "@tauri-apps/plugin-dialog";
+
+import type { ConvertJob } from "./bindings/ConvertJob";
+import type { ConvertOutput } from "./bindings/ConvertOutput";
+import type { JobProgressEvent } from "./bindings/JobProgressEvent";
+import type { TargetsResult } from "./bindings/TargetsResult";
+
+/** Format masukan yang terdeteksi beserta target konversi yang valid. */
+export function listTargets(path: string): Promise<TargetsResult> {
+  return invoke<TargetsResult>("list_targets", { path });
+}
+
+/** Menjalankan satu pekerjaan konversi. */
+export function convertFile(job: ConvertJob): Promise<ConvertOutput> {
+  return invoke<ConvertOutput>("convert_file", { job });
+}
+
+/** Berlangganan progres pekerjaan (event `job-progress`). */
+export function onJobProgress(
+  handler: (event: JobProgressEvent) => void,
+): Promise<UnlistenFn> {
+  return listen<JobProgressEvent>("job-progress", (event) => handler(event.payload));
+}
+
+/** Berlangganan berkas yang dijatuhkan ke jendela aplikasi. */
+export function onDragDrop(handler: (paths: string[]) => void): Promise<UnlistenFn> {
+  return getCurrentWebview().onDragDropEvent((event) => {
+    if (event.payload.type === "drop") {
+      handler(event.payload.paths);
+    }
+  });
+}
+
+/** Dialog pemilih berkas (FR-01). */
+export async function pickFile(): Promise<string | null> {
+  const hasil = await open({
+    multiple: false,
+    directory: false,
+    title: "Pilih berkas untuk dikonversi",
+  });
+  return typeof hasil === "string" ? hasil : null;
+}
+
+/** Dialog pemilih folder tujuan (FR-05, versi sederhana). */
+export async function pickOutputDir(): Promise<string | null> {
+  const hasil = await open({
+    multiple: false,
+    directory: true,
+    title: "Pilih folder hasil konversi",
+  });
+  return typeof hasil === "string" ? hasil : null;
+}
+
+/** Folder induk sebuah jalur (mendukung pemisah Windows dan POSIX). */
+export function parentDir(path: string): string {
+  const potong = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return potong > 0 ? path.slice(0, potong) : path;
+}
+
+/** Nama berkas tanpa folder. */
+export function baseName(path: string): string {
+  const potong = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
+  return potong >= 0 ? path.slice(potong + 1) : path;
+}
+
+/** Mengambil pesan yang layak tampil dari nilai error apa pun. */
+export function pesanError(error: unknown): string {
+  if (typeof error === "string") {
+    return error;
+  }
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const pesan = (error as { message?: unknown }).message;
+    if (typeof pesan === "string") {
+      return pesan;
+    }
+  }
+  return "Terjadi kesalahan yang tidak dikenal.";
+}

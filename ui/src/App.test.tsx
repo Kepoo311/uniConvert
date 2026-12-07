@@ -1,0 +1,105 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import App from "./App";
+import * as api from "./api";
+
+// IPC Tauri diganti tiruan: tes UI tidak boleh butuh jendela Tauri.
+vi.mock("./api", async (importOriginal) => {
+  const asli = await importOriginal<typeof import("./api")>();
+  return {
+    ...asli,
+    listTargets: vi.fn(),
+    convertFile: vi.fn(),
+    onJobProgress: vi.fn(async () => () => {}),
+    onDragDrop: vi.fn(async () => () => {}),
+    pickFile: vi.fn(),
+    pickOutputDir: vi.fn(),
+  };
+});
+
+const BERKAS_CONTOH = "C:\\data\\foto.jpg";
+
+beforeEach(() => {
+  vi.mocked(api.listTargets).mockResolvedValue({
+    detected: { format: "jpg", source: "content" },
+    targets: ["png"],
+  });
+  vi.mocked(api.convertFile).mockResolvedValue({
+    output_path: "C:\\data\\foto.png",
+    bytes_written: 2048,
+    duration_ms: 12,
+  });
+  vi.mocked(api.pickFile).mockResolvedValue(BERKAS_CONTOH);
+});
+
+describe("App", () => {
+  it("menampilkan identitas dan area jatuhkan berkas", () => {
+    render(<App />);
+
+    expect(screen.getByRole("heading", { name: "UniConvert" })).toBeInTheDocument();
+    expect(screen.getByText("Offline File Converter")).toBeInTheDocument();
+    expect(screen.getByLabelText("Area jatuhkan berkas")).toBeInTheDocument();
+    expect(api.onDragDrop).toHaveBeenCalled();
+    expect(api.onJobProgress).toHaveBeenCalled();
+  });
+
+  it("memilih berkas lalu mengonversi JPG ke PNG", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /pilih berkas/i }));
+
+    await waitFor(() => {
+      expect(api.listTargets).toHaveBeenCalledWith(BERKAS_CONTOH);
+    });
+    expect(await screen.findByText(/dari isi berkas/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Format tujuan")).toHaveValue("png");
+
+    await user.click(screen.getByRole("button", { name: /konversi ke png/i }));
+
+    await waitFor(() => {
+      expect(api.convertFile).toHaveBeenCalledTimes(1);
+    });
+
+    const job = vi.mocked(api.convertFile).mock.calls[0]?.[0];
+    expect(job?.inputs).toEqual([BERKAS_CONTOH]);
+    expect(job?.op).toEqual({ convert: { target: "png" } });
+    expect(job?.output_dir).toBe("C:\\data");
+
+    expect(await screen.findByRole("status")).toHaveTextContent("foto.png");
+  });
+
+  it("menampilkan error yang mudah dibaca saat deteksi gagal", async () => {
+    vi.mocked(api.listTargets).mockRejectedValue({
+      code: "unknown_format",
+      message: "Format berkas tidak dikenali: C:\\data\\aneh.bin",
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /pilih berkas/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("tidak dikenali");
+    expect(screen.queryByRole("button", { name: /konversi ke/i })).not.toBeInTheDocument();
+  });
+
+  it("menampilkan error saat konversi gagal dan tombol bisa dipakai lagi", async () => {
+    vi.mocked(api.convertFile).mockRejectedValue({
+      code: "decode_failed",
+      message: "Berkas tidak bisa dibaca: data rusak",
+    });
+
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /pilih berkas/i }));
+    await screen.findByLabelText("Format tujuan");
+
+    await user.click(screen.getByRole("button", { name: /konversi ke png/i }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("tidak bisa dibaca");
+    expect(screen.getByRole("button", { name: /konversi ke png/i })).toBeEnabled();
+  });
+});

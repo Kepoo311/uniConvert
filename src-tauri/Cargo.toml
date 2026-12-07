@@ -1,0 +1,25 @@
+[package]
+name = "uniconvert"
+description = "UniConvert - Offline File Converter (aplikasi Tauri)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[lib]
+name = "uniconvert"
+crate-type = ["lib", "cdylib", "staticlib"]
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+adapter-image.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tauri.workspace = true
+tauri-plugin-dialog.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+tracing.workspace = true
+ts-rs.workspace = true
+uniconvert-core.workspace = true
