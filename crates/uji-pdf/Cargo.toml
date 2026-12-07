@@ -1,0 +1,11 @@
+[package]
+name = "uji-pdf"
+description = "Pembangun PDF untuk pengujian dan benchmark UniConvert (bukan bagian aplikasi)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+lopdf.workspace = true

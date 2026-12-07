@@ -1,6 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/uniconvert-core", "crates/adapter-image", "src-tauri"]
+members = [
+    "crates/uniconvert-core",
+    "crates/adapter-image",
+    "crates/adapter-pdf",
+    "crates/uji-pdf",
+    "src-tauri",
+]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,13 +19,19 @@ authors = ["KepoDes"]
 [workspace.dependencies]
 uniconvert-core = { path = "crates/uniconvert-core" }
 adapter-image = { path = "crates/adapter-image" }
+adapter-pdf = { path = "crates/adapter-pdf" }
+uji-pdf = { path = "crates/uji-pdf" }
 
 async-trait = "0.1.92"
+criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
 image = { version = "0.25.10", default-features = false }
 infer = { version = "0.22.0", default-features = false, features = ["std"] }
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0.21"
+flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+lopdf = { version = "0.48.0", default-features = false }
 tokio = { version = "1.54.1", default-features = false, features = [
     "rt",
     "sync",
