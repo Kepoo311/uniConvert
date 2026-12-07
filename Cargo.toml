@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = ["crates/uniconvert-core", "crates/adapter-image", "src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+authors = ["KepoDes"]
+
+# Versi dependensi dipusatkan di sini agar semua crate memakai versi yang sama.
+# Versi dipilih dari rilis nyata di crates.io (diperiksa saat Tahap 1).
+[workspace.dependencies]
+uniconvert-core = { path = "crates/uniconvert-core" }
+adapter-image = { path = "crates/adapter-image" }
+
+async-trait = "0.1.92"
+image = { version = "0.25.10", default-features = false }
+infer = { version = "0.22.0", default-features = false, features = ["std"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", default-features = false, features = [
+    "rt",
+    "sync",
+] }
+tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+# ts-rs: tipe TypeScript digenerate dari struct Rust (PRD 6.5). Versi stabil,
+# dengan `serde-compat` bawaan agar nama field/enum di TS sama dengan JSON.
+ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
+
+# --- Tauri ---
+tauri = "2.13.0"
+tauri-build = "2.8.0"
+tauri-plugin-dialog = "2.9.0"
+
+# PRD 8.2: optimasi ukuran. `panic` sengaja dibiarkan "unwind" (PRD 6.7/8.2)
+# agar kegagalan satu job nanti bisa ditangkap dengan catch_unwind.
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"
