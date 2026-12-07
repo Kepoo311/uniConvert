@@ -32,7 +32,7 @@ melanjutkan tanpa kehilangan konteks. **Perbarui setiap akhir tahap.**
 | git | 2.56.1 |
 | VS Build Tools | Visual Studio Community 2022 + VC Tools x86/x64 |
 | WebView2 | ada |
-| `qpdf` | **TIDAK terpasang** (relevan untuk oracle Tahap 2) |
+| `qpdf` | **12.4.3 TERPASANG** — `C:\Program Files\qpdf\bin\qpdf.exe` (installer resmi GitHub Release, SHA-256 terverifikasi `df2709f6…c831`); **belum ada di PATH** |
 | Alat cargo tambahan | belum ada (`nextest`, `llvm-cov`, `mutants`, `audit`, `deny`, `bloat`, `udeps`, `fuzz` → Tahap 7) |
 
 Catatan shell: PowerShell memakai `;` (bukan `&&`); perintah yang menulis ke
@@ -283,6 +283,8 @@ integrasi 3, app 10), `vitest` 4 tes lulus, fmt/clippy/eslint/build bersih.
   dan jangan menyimpulkan kegagalan hanya dari exit code saat ada keluaran stderr.
 - RTL tidak membersihkan DOM otomatis tanpa `globals`; bersihkan manual di
   `ui/src/setupTests.ts` (`afterEach(cleanup)`).
+- Installer resmi qpdf **tidak** menambahkan folder `bin` ke PATH; panggil lewat
+  path absolut atau cari di `%ProgramFiles%\qpdf\bin`.
 
 ## 13. Tahap 2 (berikutnya) — TODO dan pertanyaan terbuka
 
@@ -305,9 +307,11 @@ Belum dikerjakan sama sekali:
 
 Pertanyaan yang perlu dijawab pemilik sebelum Tahap 2 mulai:
 
-1. **`qpdf` tidak terpasang.** Lanjut dengan fallback (muat ulang hasil + cek
-   struktur & jumlah halaman) dan oracle `qpdf` hanya bila ada di PATH? Atau
-   Anda pasang `qpdf` dulu?
+1. ~~**`qpdf` tidak terpasang.**~~ **SELESAI (2026-12-07):** qpdf 12.4.3
+   terpasang di `C:\Program Files\qpdf\bin\qpdf.exe` (installer resmi, checksum
+   diverifikasi). Installer **tidak** menambahkan PATH, jadi tes oracle harus
+   mencari dengan urutan: (a) `qpdf` di PATH, (b) `%ProgramFiles%\qpdf\bin\qpdf.exe`,
+   lalu dilewati dengan pesan jelas bila tetap tidak ada.
 2. **Ambang memori total WebView2** di PRD 8.1: revisi ke < 450 MB, atau ukur
    hanya proses aplikasi? (Lihat `docs/BASELINE.md` §3.)
 3. **Batas ukuran PDF** untuk merge (PRD 8.3 minta batas + peringatan):
