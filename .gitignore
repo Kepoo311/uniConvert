@@ -1,0 +1,54 @@
+# ============================================================
+# UniConvert — .gitignore
+# ============================================================
+
+# --- Rust / Cargo ---
+/target/
+**/target/
+*.pdb
+
+# --- Tauri (v2) ---
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/WixTools/
+
+# --- Node / Vite ---
+node_modules/
+dist/
+dist-ssr/
+*.local
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Cakupan, benchmark, artefak fuzz ---
+/coverage/
+lcov.info
+/criterion/
+fuzz/target/
+fuzz/artifacts/
+fuzz/corpus/
+
+# --- Rahasia: JANGAN PERNAH di-commit ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+tauri-updater.key
+updater-key*
+
+# --- Berkas sementara / hasil konversi lokal ---
+/tests/tmp/
+/tmp/
+*.tmp
+
+# --- OS / editor ---
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
