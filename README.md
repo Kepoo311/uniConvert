@@ -6,7 +6,8 @@ lokal: gambar, PDF, data, teks, dan (menyusul) audio/video. Dibangun dengan
 diunggah ke internet.
 
 Dokumen acuan: [`docs/PRD.md`](docs/PRD.md) (v1.2). Hasil ukur terbaru:
-[`docs/BASELINE.md`](docs/BASELINE.md).
+[`docs/BASELINE.md`](docs/BASELINE.md). Catatan konteks/status per tahap:
+[`docs/STATUS.md`](docs/STATUS.md).
 
 ## Status
 
