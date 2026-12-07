@@ -9,8 +9,8 @@
 
 use adapter_pdf::{gabungkan, Sumber};
 use criterion::{criterion_group, criterion_main, Criterion};
-use std::hint::black_box;
 use std::fs::File;
+use std::hint::black_box;
 use std::io::BufWriter;
 use std::path::Path;
 use uji_pdf::{pdf, Halaman, TempDir};

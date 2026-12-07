@@ -207,6 +207,21 @@ qpdf tidak ada di PATH, tes otomatis memakai validasi internal (muat ulang,
 periksa `/Root` → `/Pages` → `/Count`, lalu ekstrak teks tiap halaman) sehingga
 tes tidak gagal hanya karena alat bantu tidak terpasang.
 
+### 9.6 Ukuran aplikasi (release, `npm run tauri build`)
+
+| Item | Tahap 1 | Tahap 2 | Selisih |
+| --- | --- | --- | --- |
+| Biner `uniconvert.exe` | 6,98 MiB | **8,42 MiB** | +1,44 MiB |
+| Installer NSIS | 1,89 MiB | **2,32 MiB** (2.431.592 byte) | +0,43 MiB |
+
+Kenaikan berasal dari `lopdf` + `image` codec tambahan (tiff/webp/gif/bmp) di
+`adapter-pdf`. Masih jauh di bawah ukuran aplikasi Electron sejenis dan tidak
+memerlukan komponen eksternal apa pun (qpdf hanya alat uji, tidak dibundel).
+
+Memori idle proses aplikasi setelah build Tahap 2: **26,5 MB** (Tahap 1:
+26,4–31,6 MB) — tidak berubah berarti karena merge hanya jalan saat dipakai
+dan tidak ada thread/GPU tambahan yang aktif saat diam.
+
 ## 10. Cara mengukur ulang (Tahap 2)
 
 ```powershell
