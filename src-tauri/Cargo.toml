@@ -8,7 +8,10 @@ authors.workspace = true
 
 [lib]
 name = "uniconvert"
-crate-type = ["lib", "cdylib", "staticlib"]
+# Hanya `lib` (rlib): target PRD adalah Windows x64 desktop, jadi `staticlib`
+# (khusus iOS) dan `cdylib` tidak dipakai. Sebelumnya `staticlib` membuat linker
+# menulis `uniconvert.lib` 800-924 MB per build debug (4 salinan = 3,6 GB).
+crate-type = ["lib"]
 
 [build-dependencies]
 tauri-build.workspace = true

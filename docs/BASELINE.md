@@ -244,4 +244,51 @@ Berkas `tests/samples/pdf/terenkripsi.pdf` dibuat sekali dengan qpdf
     'tests\samples\pdf\normal-3-halaman.pdf' 'tests\samples\pdf\terenkripsi.pdf'
 ```
 
+## 11. Ukuran cache build (`target/`)
+
+`target/` **bukan** bagian aplikasi: isinya artefak kompilasi, di-`.gitignore`,
+dan tidak pernah dikirim. Yang didistribusikan hanya installer 2,32 MiB.
+
+| Kondisi | Ukuran `target/` | Berkas |
+| --- | --- | --- |
+| Sebelum optimasi | **14,62 GB** | 19.283 |
+| Setelah `cargo clean` (target kosong) | **0** | 0 |
+
+Penyebab ukuran besar (diukur, bukan dugaan):
+
+1. `crate-type = ["lib", "cdylib", "staticlib"]` di `src-tauri/Cargo.toml`.
+   `staticlib` (khusus iOS) membuat linker menulis `uniconvert.lib` sebesar
+   **791–924 MB per build**; empat salinan tersisa = **3,6 GB**. Subfolder
+   `target/debug/build/` sendirian mencapai **9,41 GB**.
+2. `debug = 2` (bawaan profil dev) → debuginfo penuh untuk semua dependensi.
+
+Perubahan yang diterapkan:
+
+```toml
+# src-tauri/Cargo.toml
+crate-type = ["lib"]        # Windows x64 desktop: rlib cukup
+
+# Cargo.toml (root)
+[profile.dev]
+debug = "line-tables-only"  # crate sendiri: backtrace tetap berguna
+
+[profile.dev.package."*"]
+debug = false               # dependensi tanpa debuginfo
+```
+
+Verifikasi setelah perubahan (semua dijalankan ulang, bukan asumsi):
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `cargo build -p uniconvert --bins` | Sukses; **tidak ada lagi** `uniconvert.lib`/`uniconvert.dll` baru |
+| `cargo test --workspace` | **134 tes lulus**, 0 gagal |
+| `npm run tauri build` | Sukses; installer **2.427.932 byte (2,32 MiB)**, exe **8,42 MB** |
+| Jalankan `target\release\uniconvert.exe` | Berjalan normal, memori idle **26,7 MB** |
+
+Perkiraan waktu bangun ulang setelah `cargo clean` di mesin ini: debug penuh
+(dependensi + tes) ±6 menit, rilis + bundling ±5 menit. Cache akan tumbuh lagi
+saat dikembangkan; itu normal. Untuk membatasi disk, jalankan `cargo clean`
+atau hapus `target\debug` secara berkala.
+
+
 

@@ -55,3 +55,12 @@ lto = true
 codegen-units = 1
 strip = true
 panic = "unwind"
+
+# Cache build di disk (PRD 8.2 "ringan"): debuginfo penuh membuat
+# `target/` membengkak puluhan GB. Crate sendiri tetap punya info baris
+# (backtrace berguna), dependensi tidak sama sekali.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

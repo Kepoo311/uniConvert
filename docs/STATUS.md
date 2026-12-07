@@ -434,6 +434,14 @@ Bagian ini catatan tambahan setelah Tahap 1. Bagian 1–16 di atas tetap berlaku
     aplikasi sendiri dilaporkan terpisah sebagai metrik utama (26,5 MB idle).
     Perubahan ini akan dicatat di revisi PRD berikutnya; berkas `docs/PRD.md`
     tidak diubah pada tahap ini.
+11. **`crate-type = ["lib"]` di `src-tauri`** (dari `["lib","cdylib","staticlib"]`).
+    `target/` sempat mencapai 14,62 GB; penyebab utamanya `staticlib` yang
+    menulis `uniconvert.lib` 791–924 MB per build. Target PRD hanya Windows x64
+    desktop, jadi rlib cukup dan `staticlib` (khusus iOS) tidak dibutuhkan.
+    Konsekuensi: build untuk iOS/Android kelak harus mengembalikan `staticlib`.
+    Bersamaan dengan itu `[profile.dev] debug = "line-tables-only"` dan
+    `[profile.dev.package."*"] debug = false` agar cache build tidak membengkak
+    (debuginfo penuh hanya dipakai saat menelusuri bug Rust).
 
 ## T2.3 Batasan yang masih ada
 
