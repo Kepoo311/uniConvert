@@ -1,0 +1,152 @@
+# BASELINE — UniConvert Tahap 1 (Fondasi)
+
+Dokumen ini mencatat **hasil ukur nyata** setelah Tahap 1 selesai, dibandingkan
+dengan target PRD bagian 8.1. Semua angka diukur di laptop pengembang, bukan
+perkiraan.
+
+## 1. Lingkungan pengukuran
+
+| Komponen | Nilai |
+|---|---|
+| OS | Windows 11 x64 (sesi interaktif, WebView2 sudah terpasang) |
+| Rust | 1.100.1 (stable-x86_64-pc-windows-msvc) |
+| Node / npm | v22.19.0 / 10.9.3 |
+| WebView2 | Runtime bawaan Windows (tidak dibundel) |
+| Profil build | `opt-level = "s"`, `lto = true`, `codegen-units = 1`, `strip = true`, `panic = "unwind"` |
+| Perintah | `npx tauri build` (NSIS, x64) |
+
+## 2. Hasil terukur vs target PRD 8.1
+
+| Metrik | Target PRD | Hasil terukur | Status |
+|---|---|---|---|
+| Ukuran installer inti | < 15 MB (peringatan > 20 MB) | **1,89 MiB** (1.987.114 byte) | Lulus (jauh di bawah) |
+| Ukuran biner terpasang | < 25 MB | **6,98 MiB** (7.322.624 byte) | Lulus |
+| Start dingin sampai jendela siap | < 1,5 detik (gagal > 2 detik) | **150 ms / 62 ms / 48 ms** (3 run) | Lulus |
+| Memori idle, proses aplikasi sendiri | < 40 MB (gagal > 60 MB) | **26,4 – 31,6 MB** | Lulus |
+| Memori idle, total termasuk WebView2 | < 150 MB | **347 – 359 MB** | **Tidak lulus** (lihat 3) |
+| CPU saat idle | ~0% | ~0% (tidak ada timer/polling; progres lewat event) | Lulus |
+
+Angka start dingin diambil dari proses start sampai `MainWindowHandle` tersedia,
+diulang tiga kali. Run pertama (150 ms) lebih lambat karena memuat WebView2 dari
+disk; run berikutnya 48–62 ms.
+
+## 3. Memori WebView2 — target < 150 MB tidak realistis
+
+Rincian satu run idle (aplikasi + seluruh proses anaknya):
+
+| Proses | Working set |
+|---|---|
+| `uniconvert.exe` (aplikasi) | 26,5 MB |
+| `msedgewebview2.exe` #1 (browser) | 118,2 MB |
+| `msedgewebview2.exe` #2 (renderer) | 69,4 MB |
+| `msedgewebview2.exe` #3 | 61,2 MB |
+| `msedgewebview2.exe` #4 | 38,4 MB |
+| `msedgewebview2.exe` #5 | 22,5 MB |
+| `msedgewebview2.exe` #6 | 12,7 MB |
+| **Total anak WebView2** | **322,4 MB** |
+
+Kesimpulan: target **< 150 MB total** tidak bisa dicapai oleh aplikasi Tauri mana
+pun dengan WebView2 modern — satu proses renderer saja sudah 70 MB. PRD 8.1
+sendiri menyatakan angka tersebut harus diukur pada Tahap 1 dan disesuaikan bila
+tidak realistis, jadi **usulan revisi**:
+
+- Memori idle **proses aplikasi**: tetap < 40 MB (terbukti 26–32 MB).
+- Memori idle **total dengan WebView2**: < 450 MB (headroom ~25% dari 359 MB),
+  atau
+- Ukur hanya proses `uniconvert.exe` sebagai metrik resmi, dan catat total
+  WebView2 sebagai informasi.
+
+Yang penting dan sudah terbukti: aplikasi **tidak** menahan berkas di memori saat
+idle dan tidak ada timer yang berjalan terus-menerus.
+
+## 4. Bundle frontend
+
+| Berkas | Ukuran | gzip |
+|---|---|---|
+| `dist/assets/index-*.js` | 244,15 kB | 74,68 kB |
+| `dist/assets/index-*.css` | 2,97 kB | 1,07 kB |
+| `dist/index.html` | 0,43 kB | 0,29 kB |
+
+Isi hampir seluruhnya React 19 + ReactDOM; tidak ada pustaka UI, ikon, atau
+animasi pihak ketiga (PRD 8.2/8.3). Jika nanti ukuran ingin ditekan lagi, opsi
+yang belum diambil: ganti React dengan Preact, atau render UI dengan Rust murni
+(di luar lingkup PRD).
+
+## 5. Aset merek dan ikon (PRD bagian 16)
+
+| Berkas | Ukuran | Catatan |
+|---|---|---|
+| `assets/brand/UniConvert.png` | 964.524 B (941,9 KiB) | Logo final 1280x1280 transparan; **tidak** dimuat UI |
+| `assets/brand/app-icon-1024.png` | 707.606 B (691 KiB) | Turunan 1024x1024 dari logo (desain tidak diubah) |
+| `assets/brand/logo-header.png` | **6.724 B (6,6 KiB)** | Turunan 64x64 untuk header, dipakai pada tinggi 32 px |
+| `ui/public/logo-header.png` | 6.724 B | Salinan yang disajikan Vite |
+| `src-tauri/icons/*` | 616 KB total | Hasil `tauri icon assets/brand/app-icon-1024.png` |
+
+Keputusan yang diambil:
+
+1. Turunan header 128 px (20,8 KB) dan 256 px (63,2 KB) **ditolak** karena
+   melewati target ≤ 15 KB; versi 64 px (6,6 KB) dipakai dan ditampilkan pada
+   tinggi 32 px — sesuai PRD 16.3 butir 4 (sekitar 2x ukuran tampil).
+2. Format akhir **PNG**, bukan WebP: target ukuran sudah tercapai tanpa encoder
+   tambahan, sehingga tidak perlu menambah dependensi (PRD 8.2).
+3. Logo diletakkan pada panel terang kecil (`#f4f7fb`) agar teks navy tetap
+   terbaca; gambar **tidak** diwarnai ulang (PRD 16.3 butir 1).
+4. Ikon masih memakai logo lengkap yang diperkecil (solusi sementara PRD 16.3
+   butir 2). **Ikon final akan memakai simbol saja** (segitiga + panah infinity)
+   saat berkas `logo-mark.svg`/PNG simbol tersedia.
+5. Folder ikon `android/`, `ios/`, dan `icon.icns` hasil `tauri icon` dihapus
+   karena target hanya Windows; ukuran folder ikon turun dari 2,87 MB ke 616 KB.
+6. Dampak logo pada installer: dapat diabaikan (1,89 MiB total, jauh di bawah
+   15 MB). Berkas sumber 964 KB **tidak** ikut dibundel.
+
+## 6. Kontras tema gelap (PRD 16.5, minimal 4,5:1)
+
+| Teks | Latar | Rasio | Status |
+|---|---|---|---|
+| `--text` #e6edf7 | `--bg` #0b1220 | 15,89 | Lulus |
+| `--text` #e6edf7 | `--surface` #121a2b | 14,75 | Lulus |
+| `--text-muted` #93a4bf | `--surface` #121a2b | 6,87 | Lulus |
+| `--text-muted` #93a4bf | `--bg` #0b1220 | 7,40 | Lulus |
+| `--accent` #16a7ae | `--bg` #0b1220 | 6,40 | Lulus |
+| `--accent-strong` #118a93 | `--bg` #0b1220 | 4,53 | Lulus |
+| Teks tombol utama #04121a | `--accent-strong` | 4,59 | Lulus |
+| `--danger` #e5534b | `--surface` #121a2b | 4,69 | Lulus |
+| `--success` #3fb96f | `--surface` #121a2b | 6,94 | Lulus |
+| `--accent-blue` #1f6fb5 | `--surface` #121a2b | 3,31 | **Hanya untuk elemen non-teks** (ambang 3:1 terpenuhi); jangan dipakai untuk teks |
+
+## 7. Keputusan teknis pada Tahap 1
+
+1. **`ts-rs` 12.0.1, bukan `specta`/`tauri-specta`.** Rencana awal memakai
+   `specta` + `tauri-specta` (usulan saya yang Anda setujui). Setelah diverifikasi
+   saat membangun: `tauri-specta` stabil terakhir 1.0.2 (untuk Tauri v1),
+   versi v2 masih `2.0.0-rc.29` dan README-nya menyatakan `collect_commands!`
+   membutuhkan build Tauri yang **belum dirilis**; `specta 2.0.0-rc.28` juga
+   tidak menyediakan feature `serde` sehingga `#[serde(rename_all)]` tidak
+   tercermin di TypeScript. PRD 6.5 mengizinkan `ts-rs`, jadi dipakai `ts-rs`
+   (stabil, `serde-compat` bawaan). Konsekuensi: tipe tetap digenerate otomatis,
+   tetapi pembungkus pemanggilan command di `ui/src/api.ts` ditulis tangan
+   (nama command diverifikasi oleh tes UI).
+2. **TypeScript 6.0.3, bukan 7.0.2.** `typescript-eslint` 8.74 mensyaratkan
+   TypeScript `>=4.8.4 <6.1.0`, jadi TS 7 belum didukung untuk lint.
+3. **Vite 8 (rolldown)**: opsi `minify: "esbuild"` dihapus karena Vite 8
+   memakai minifier bawaan; tidak perlu menambah paket `esbuild`.
+4. **NSIS bahasa Inggris.** Peringatan build muncul karena pesan kustom Tauri
+   belum diterjemahkan ke bahasa Indonesia; daripada menampilkan installer
+   setengah Indonesia setengah Inggris, dipilih Inggris. Bisa diubah nanti lewat
+   `customLanguageFiles`.
+5. **`infer` butuh feature `std`** untuk `get_from_path`.
+6. **Peringatan engine npm**: `jsdom 31` mensyaratkan Node `^22.22.2` sedangkan
+   mesin ini v22.19.0; tes UI tetap berjalan. Disarankan memperbarui Node LTS
+   saat ada kesempatan.
+
+## 8. Cara mengukur ulang
+
+```powershell
+npx tauri build
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\measure.ps1
+```
+
+Skrip mencetak: ukuran biner, ukuran installer, waktu start (3 run), memori
+idle proses aplikasi, memori proses WebView2, dan total. Hasil Tahap 1 di atas
+dipakai sebagai acuan regresi pada tahap berikutnya.
+
