@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  kualitas:
+    name: Gerbang kualitas (Windows)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Pasang toolchain Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+
+      - name: Pasang dependensi UI
+        run: npm ci
+
+      - name: Format Rust
+        run: cargo fmt --all --check
+
+      - name: Lint Rust (clippy, peringatan = gagal)
+        run: cargo clippy --all-targets -- -D warnings
+
+      # cargo test juga menjalankan ekspor binding ts-rs ke ui/src/bindings.
+      - name: Tes Rust
+        run: cargo test --workspace
+
+      - name: Pastikan binding TypeScript sinkron dengan struct Rust
+        run: git diff --exit-code -- ui/src/bindings
+
+      - name: Lint UI
+        run: npm run lint
+
+      - name: Tes UI
+        run: npm test
+
+      - name: Build UI
+        run: npm run build
