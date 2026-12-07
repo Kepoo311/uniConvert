@@ -1,0 +1,17 @@
+[package]
+name = "adapter-image"
+description = "Adapter konversi gambar UniConvert (native, crate image)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+image = { workspace = true, features = ["jpeg", "png"] }
+tokio = { workspace = true, features = ["rt"] }
+tracing.workspace = true
+uniconvert-core.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt"] }
