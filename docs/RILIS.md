@@ -162,6 +162,9 @@ versi baru terbuka.
 | Gejala | Tindakan |
 | --- | --- |
 | Job `gerbang` merah | Perbaiki kode, commit, buat tag **baru** (`v0.1.2`); jangan memakai ulang tag yang gagal. |
+| Build gagal: `failed to decode secret key ... Invalid padding` | Isi secret `TAURI_SIGNING_PRIVATE_KEY` terpotong / bukan base64 utuh (sering karena `==` di akhir tidak tersalin). Set ulang dari berkas: `gh secret set TAURI_SIGNING_PRIVATE_KEY -R Kepoo311/uniConvert --body ([IO.File]::ReadAllText("$env:USERPROFILE\uniconvert-updater.key"))`. |
+| Build gagal: `incorrect updater private key password: Wrong password for that key` | Kunci bersandi, secret sandi kosong/salah. Uji sandi tanpa build 10 menit: `node node_modules\@tauri-apps\cli\tauri.js signer sign -f "$env:USERPROFILE\uniconvert-updater.key" -p "<sandi>" "$env:TEMP\uji.txt"`; "Done" berarti benar. Lalu `gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. |
+
 | Build gagal karena kunci | Periksa `TAURI_SIGNING_PRIVATE_KEY` (isi teks kunci, bukan path) dan sandi. Jalankan ulang workflow (*Re-run all jobs*) — aman, tidak perlu tag baru. |
 | Release terbit tapi aset kurang | Hapus rilisnya (`gh release delete v0.1.1 --yes`, atau lewat halaman Releases di GitHub), lalu jalankan ulang workflow (*Re-run all jobs*). |
 | Rilis tidak muncul sebagai *latest* | Rilis harus ditandai **Latest** (`gh release edit v0.1.1 --latest`); `.../releases/latest/download/...` hanya mengikuti rilis terbaru yang bukan draft/prerelease. |
@@ -174,6 +177,9 @@ versi baru terbuka.
 
 - Kunci privat **tidak boleh** masuk repo, log CI, atau tangkapan layar. Repo
   ini hanya berisi kunci **publik**.
+- Hati-hati: `tauri signer sign --help` (dan `signer generate --help`) mencetak
+  nilai `TAURI_SIGNING_PRIVATE_KEY` bila variabel itu ada di environment. Hapus
+  variabel sesudah dipakai (`Remove-Item Env:TAURI_SIGNING_PRIVATE_KEY`).
 - Kata sandi kunci disimpan di GitHub Secrets; cadangkan juga secara offline.
 - Siapa pun yang memiliki kunci privat dapat menerbitkan pembaruan yang
   diterima semua pengguna. Perlakukan seperti kata sandi utama.
