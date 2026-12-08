@@ -362,8 +362,14 @@ asli) dijalankan menghadap rilis publik, bukan server uji:
 | Unduh + verifikasi tanda tangan | `--unduh-update --laporan unduh2.json` | exit 0, `paket_byte = 3.322.904` (seluruh paket diverifikasi kunci publik asli) |
 | Rilis `v0.1.1` | aset GitHub | installer 3.322.904 byte (3,17 MiB), `.sig` 440 byte, `latest.json` menunjuk 0.1.1 |
 
-Klik **Pasang sekarang** (pemasangan NSIS yang mengubah sistem) belum dijalankan;
-status terakhir dicatat di `docs/STATUS.md`.
+Klik **Pasang sekarang** sudah dijalankan pada instalasi bersih (`/S` dari installer
+rilis 0.1.0 di `%LOCALAPPDATA%\UniConvert`), 2026-12-08:
+
+| Skenario | Bukti | Hasil |
+| --- | --- | --- |
+| Pemasangan 0.1.0 dari rilis | `uniconvert.exe --cek-update` | exit 0, `versi_sekarang: 0.1.0`, `status: tersedia` (0.1.1) |
+| Klik **Pasang sekarang** | berkas `uniconvert.exe` diganti (11.468.800 byte) | aplikasi menutup, pemasang *passive* berjalan |
+| Setelah pembaruan | `--cek-update` | exit 0, `versi_sekarang: 0.1.1`, `status: terbaru` |
 
 
 

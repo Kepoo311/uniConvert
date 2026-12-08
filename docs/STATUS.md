@@ -600,8 +600,8 @@ membuktikan alur tanpa mengklik UI.
 
 - Rilis publik sudah berjalan dua kali: `v0.1.0` (2026-12-08, run 48022108517) dan
   `v0.1.1` (run 48024949759), keduanya lewat workflow bertanda tangan.
-- Langkah klik 0.1.0 ? 0.1.1 (memasang installer) harus dilakukan manual karena
-  memasang aplikasi mengubah sistem.
+- Milestone 2 (PRD 12) tercapai: 0.1.0 terpasang dari rilis lalu memperbarui
+  diri ke 0.1.1 lewat tombol Pasang sekarang (bukti di BASELINE 13.2).
 - Rilis memakai repositori ini sendiri ("jalur A") karena repo sudah publik.
   Endpoint tertanam di biner: **repo tidak boleh diprivatkan atau di-rename**
   setelah rilis pertama, karena semua versi terpasang akan kehilangan jalur
