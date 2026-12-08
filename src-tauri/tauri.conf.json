@@ -50,7 +50,7 @@
       "endpoints": [
         "https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1MEUxNjNCRkZFMkM1NUMKUldSY3hlTC9PeFlPdGR6bGh3SGdncU5RVTFCTWw5Sy9PeUU4eFFPR0RON2dMN1g2QjVWTElDUUMK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDVCMDdDMkIxRDZGOEY5RTEKUldUaCtmaldzY0lIV3dwbDdjWWdBejRHNGZ4NHRwQ2l3QW14M2pBaTJVZkRsRzVlSFdVbFJSUVMK",
       "windows": {
         "installMode": "passive"
       }
