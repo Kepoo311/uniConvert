@@ -1,0 +1,126 @@
+name: Rilis
+
+# Rilis dipicu tag `v*` (mis. v0.1.1). Semua gerbang kualitas dijalankan dulu;
+# job rilis tidak berjalan bila ada yang gagal (PRD bagian 7).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gerbang:
+    name: Gerbang kualitas sebelum rilis
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Pasang toolchain Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+
+      - name: Pasang dependensi UI
+        run: npm ci
+
+      - name: Format Rust
+        run: cargo fmt --all --check
+
+      - name: Lint Rust (clippy, peringatan = gagal)
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Tes Rust
+        run: cargo test --workspace
+
+      - name: Pastikan binding TypeScript sinkron
+        run: git diff --exit-code -- ui/src/bindings
+
+      - name: Lint UI
+        run: npm run lint
+
+      - name: Tes UI
+        run: npm test
+
+      - name: Build UI
+        run: npm run build
+
+  rilis:
+    name: Bangun, tanda tangani, terbitkan
+    needs: gerbang
+    runs-on: windows-latest
+    env:
+      # Repositori rilis publik (isi di Settings > Variables).
+      RILIS_REPO: ${{ vars.RILIS_REPO }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Pasang toolchain Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+
+      - name: Pasang dependensi UI
+        run: npm ci
+
+      # tauri-action membangun installer + artefak updater. `--config` menyalakan
+      # createUpdaterArtifacts hanya di CI supaya build lokal tidak menuntut kunci.
+      - name: Build bertanda tangan (tauri-action)
+        uses: tauri-apps/tauri-action@v1
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          args: --config src-tauri/tauri.rilis.conf.json
+
+      - name: Susun latest.json
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v(?<versi>\d+\.\d+\.\d+)$') {
+            throw "Tag '$tag' tidak berbentuk vX.Y.Z; hentikan rilis."
+          }
+          $versi = $Matches['versi']
+          $catatan = (git log -1 --pretty=%B).Trim()
+          node scripts/latest-json.mjs `
+            "target/release/bundle/nsis" `
+            $versi `
+            "https://github.com/$env:RILIS_REPO/releases/download/$tag" `
+            "latest.json" `
+            $catatan
+
+      - name: Terbitkan ke repositori rilis
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.RILIS_TOKEN }}
+        run: |
+          if (-not $env:RILIS_REPO) { throw "Variabel RILIS_REPO belum diisi." }
+          $tag = "${{ github.ref_name }}"
+          $berkas = @()
+          $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*setup.exe" | ForEach-Object { $_.FullName }
+          $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*.sig" | ForEach-Object { $_.FullName }
+          $berkas += (Resolve-Path "latest.json").Path
+          gh release create $tag @berkas `
+            --repo $env:RILIS_REPO `
+            --title "UniConvert $tag" `
+            --notes $catatan `
+            --latest
