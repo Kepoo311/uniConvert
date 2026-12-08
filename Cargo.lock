@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "adapter-image"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "image",
@@ -15,7 +15,7 @@ dependencies = [
 
 [[package]]
 name = "adapter-pdf"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "criterion",
@@ -4299,7 +4299,7 @@ dependencies = [
 
 [[package]]
 name = "thread-priority"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "windows-sys 0.61.2",
 ]
@@ -4622,7 +4622,7 @@ checksum = "b6f5e870be6c3b371b77fe0ee0bafb859fa4964b4404c27de1d380043c4dda20"
 
 [[package]]
 name = "uji-konversi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "tokio",
@@ -4632,7 +4632,7 @@ dependencies = [
 
 [[package]]
 name = "uji-pdf"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "lopdf",
 ]
@@ -4678,7 +4678,7 @@ checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 
 [[package]]
 name = "uniconvert"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "adapter-image",
  "adapter-pdf",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "uniconvert-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "infer",
