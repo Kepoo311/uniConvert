@@ -1,0 +1,15 @@
+[package]
+name = "thread-priority"
+description = "Satu-satunya FFI UniConvert: menurunkan prioritas thread worker ke bawah normal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"
+
+[dependencies]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys.workspace = true

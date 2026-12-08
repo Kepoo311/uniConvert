@@ -5,6 +5,8 @@ members = [
     "crates/adapter-image",
     "crates/adapter-pdf",
     "crates/uji-pdf",
+    "crates/thread-priority",
+    "crates/uji-konversi",
     "src-tauri",
 ]
 
@@ -21,6 +23,8 @@ uniconvert-core = { path = "crates/uniconvert-core" }
 adapter-image = { path = "crates/adapter-image" }
 adapter-pdf = { path = "crates/adapter-pdf" }
 uji-pdf = { path = "crates/uji-pdf" }
+uji-konversi = { path = "crates/uji-konversi" }
+thread-priority = { path = "crates/thread-priority" }
 
 async-trait = "0.1.92"
 criterion = { version = "0.8.2", default-features = false, features = ["cargo_bench_support"] }
@@ -38,6 +42,20 @@ tokio = { version = "1.54.1", default-features = false, features = [
 ] }
 tokio-util = { version = "0.7.20", default-features = false, features = ["rt"] }
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+# Antrean batch (Tahap 3): `rayon` untuk pekerjaan CPU murni, `num_cpus` untuk
+# menghitung core fisik (dasar jumlah worker default, PRD 8.3).
+rayon = "1.12.0"
+num_cpus = "1.17.0"
+# Log ke berkas (PRD FR-09). Fitur ANSI dimatikan: tulisannya masuk berkas.
+tracing-subscriber = { version = "0.3.23", default-features = false, features = [
+    "fmt",
+    "std",
+] }
+# Prioritas thread di bawah normal (PRD 8.3) hanya butuh dua fungsi Win32.
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+] }
 # ts-rs: tipe TypeScript digenerate dari struct Rust (PRD 6.5). Versi stabil,
 # dengan `serde-compat` bawaan agar nama field/enum di TS sama dengan JSON.
 ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }

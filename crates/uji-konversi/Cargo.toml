@@ -1,0 +1,19 @@
+[package]
+name = "uji-konversi"
+description = "Converter palsu untuk tes antrean UniConvert (dev-only, tidak ikut dikirim)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+async-trait.workspace = true
+tokio = { workspace = true, features = ["time"] }
+uniconvert-core.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_System_ProcessStatus",
+    "Win32_System_Threading",
+] }
