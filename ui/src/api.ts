@@ -18,6 +18,9 @@ import type { QueueItemUpdate } from "./bindings/QueueItemUpdate";
 import type { QueueRequest } from "./bindings/QueueRequest";
 import type { QueueSummary } from "./bindings/QueueSummary";
 import type { TargetsResult } from "./bindings/TargetsResult";
+import type { UpdateInfo } from "./bindings/UpdateInfo";
+import type { UpdateProgress } from "./bindings/UpdateProgress";
+import type { UpdateStatus } from "./bindings/UpdateStatus";
 
 /** Format masukan yang terdeteksi beserta target konversi yang valid. */
 export function listTargets(path: string): Promise<TargetsResult> {
@@ -83,6 +86,40 @@ export function onQueueFinished(
   handler: (summary: QueueSummary) => void,
 ): Promise<UnlistenFn> {
   return listen<QueueSummary>("queue-finished", (event) => handler(event.payload));
+}
+
+/** Versi terpasang dan pembaruan tertunda (tanpa akses jaringan). */
+export function updateStatus(): Promise<UpdateStatus> {
+  return invoke<UpdateStatus>("update_status");
+}
+
+/** Memeriksa pembaruan; tidak pernah memasang apa pun sendiri. */
+export function checkUpdate(): Promise<UpdateStatus> {
+  return invoke<UpdateStatus>("check_update");
+}
+
+/** Memasang pembaruan yang sudah ditemukan (dipanggil hanya setelah setuju). */
+export function installUpdate(): Promise<void> {
+  return invoke<void>("install_update");
+}
+
+/** Menunda pembaruan ("nanti"). */
+export function dismissUpdate(): Promise<boolean> {
+  return invoke<boolean>("dismiss_update");
+}
+
+/** Berlangganan pengumuman pembaruan (event `update-available`). */
+export function onUpdateAvailable(
+  handler: (info: UpdateInfo) => void,
+): Promise<UnlistenFn> {
+  return listen<UpdateInfo>("update-available", (event) => handler(event.payload));
+}
+
+/** Berlangganan progres unduh paket pembaruan (event `update-progress`). */
+export function onUpdateProgress(
+  handler: (progress: UpdateProgress) => void,
+): Promise<UnlistenFn> {
+  return listen<UpdateProgress>("update-progress", (event) => handler(event.payload));
 }
 
 /** Berlangganan berkas yang dijatuhkan ke jendela aplikasi. */

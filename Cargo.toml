@@ -64,6 +64,10 @@ ts-rs = { version = "12.0.1", features = ["no-serde-warnings"] }
 tauri = "2.13.0"
 tauri-build = "2.8.0"
 tauri-plugin-dialog = "2.9.0"
+# Auto-update (PRD bagian 7). Versi 2.14.1 memakai API yang sama dengan Tauri 2.13.
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = [
+    "rustls-tls",
+] }
 
 # PRD 8.2: optimasi ukuran. `panic` sengaja dibiarkan "unwind" (PRD 6.7/8.2)
 # agar kegagalan satu job nanti bisa ditangkap dengan catch_unwind.

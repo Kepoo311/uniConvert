@@ -433,3 +433,24 @@ code {
 .status-skipped .antrean-status {
   color: #c9a227;
 }
+
+/* --- Pembaruan (Tahap 4) --- */
+.pembaruan {
+  border-top: 1px solid #232a35;
+  padding-top: 10px;
+  font-size: 13px;
+}
+
+.pembaruan .baris {
+  gap: 8px;
+}
+
+.pembaruan-tersedia {
+  margin-top: 8px;
+}
+
+.pembaruan-catatan {
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow-y: auto;
+}

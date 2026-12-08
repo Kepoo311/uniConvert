@@ -30,6 +30,17 @@ vi.mock("./api", async (importOriginal) => {
     cancelQueue: vi.fn(async () => true),
     onQueueItem: vi.fn(async () => () => {}),
     onQueueFinished: vi.fn(async () => () => {}),
+    updateStatus: vi.fn(async () => ({
+      current_version: "0.1.0",
+      available: null,
+      checked: false,
+      error: null,
+    })),
+    checkUpdate: vi.fn(),
+    installUpdate: vi.fn(async () => {}),
+    dismissUpdate: vi.fn(async () => true),
+    onUpdateAvailable: vi.fn(async () => () => {}),
+    onUpdateProgress: vi.fn(async () => () => {}),
   };
 });
 

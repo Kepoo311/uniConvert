@@ -16,6 +16,10 @@ pub const EVENT_JOB_FAILED: &str = "job-failed";
 pub const EVENT_QUEUE_ITEM: &str = "queue-item";
 /// Nama event antrean selesai seluruhnya.
 pub const EVENT_QUEUE_FINISHED: &str = "queue-finished";
+/// Nama event tersedianya pembaruan (PRD 6.5, bagian 7).
+pub const EVENT_UPDATE_AVAILABLE: &str = "update-available";
+/// Nama event progres unduh paket pembaruan.
+pub const EVENT_UPDATE_PROGRESS: &str = "update-progress";
 
 /// Progres satu pekerjaan.
 #[derive(Debug, Clone, Serialize, Deserialize, ts_rs::TS)]
@@ -66,5 +70,11 @@ mod tests {
     fn nama_event_antrean_tetap_stabil() {
         assert_eq!(super::EVENT_QUEUE_ITEM, "queue-item");
         assert_eq!(super::EVENT_QUEUE_FINISHED, "queue-finished");
+    }
+
+    #[test]
+    fn nama_event_pembaruan_sesuai_prd() {
+        assert_eq!(super::EVENT_UPDATE_AVAILABLE, "update-available");
+        assert_eq!(super::EVENT_UPDATE_PROGRESS, "update-progress");
     }
 }

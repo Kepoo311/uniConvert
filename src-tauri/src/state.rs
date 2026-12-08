@@ -1,6 +1,7 @@
 //! State aplikasi yang dibagikan ke seluruh command.
 
 use std::sync::{Arc, Mutex};
+use tauri_plugin_updater::Update;
 use uniconvert_core::{QueueControl, Registry};
 
 /// State global aplikasi.
@@ -11,14 +12,17 @@ pub struct AppState {
     /// Registry converter yang tersedia.
     pub registry: Arc<Registry>,
     antrean: Mutex<Option<QueueControl>>,
+    /// Pembaruan yang sudah ditemukan tetapi belum dipasang.
+    pembaruan: Mutex<Option<Update>>,
 }
 
 impl AppState {
-    /// State baru tanpa antrean yang berjalan.
+    /// State baru tanpa antrean yang berjalan dan tanpa pembaruan tertunda.
     pub fn new(registry: Arc<Registry>) -> Self {
         Self {
             registry,
             antrean: Mutex::new(None),
+            pembaruan: Mutex::new(None),
         }
     }
 
@@ -37,6 +41,31 @@ impl AppState {
             .lock()
             .unwrap_or_else(|racun| racun.into_inner());
         *slot = control;
+    }
+
+    /// Menyimpan pembaruan yang menunggu persetujuan pengguna.
+    pub fn set_pembaruan(&self, update: Option<Update>) {
+        let mut slot = self
+            .pembaruan
+            .lock()
+            .unwrap_or_else(|racun| racun.into_inner());
+        *slot = update;
+    }
+
+    /// Pembaruan tertunda (bila ada) tanpa memindahkan kepemilikannya.
+    pub fn pembaruan(&self) -> Option<Update> {
+        self.pembaruan
+            .lock()
+            .unwrap_or_else(|racun| racun.into_inner())
+            .clone()
+    }
+
+    /// `true` bila ada pembaruan yang menunggu dipasang.
+    pub fn ada_pembaruan(&self) -> bool {
+        self.pembaruan
+            .lock()
+            .unwrap_or_else(|racun| racun.into_inner())
+            .is_some()
     }
 }
 

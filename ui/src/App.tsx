@@ -3,6 +3,7 @@ import { useState } from "react";
 import AntreanPanel from "./AntreanPanel";
 import KonversiPanel from "./KonversiPanel";
 import MergePanel from "./MergePanel";
+import Pembaruan from "./Pembaruan";
 
 /** Mode kerja aplikasi. */
 type Tab = "konversi" | "gabung" | "antrean";
@@ -55,7 +56,9 @@ export default function App() {
         {tab === "antrean" ? <AntreanPanel /> : null}
       </div>
 
-      <footer>UniConvert 0.1.0 · berjalan offline · tema gelap</footer>
+      <Pembaruan />
+
+      <footer>UniConvert · berjalan offline · tema gelap</footer>
     </div>
   );
 }

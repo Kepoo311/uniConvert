@@ -21,9 +21,10 @@ adapter-image.workspace = true
 adapter-pdf.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tauri.workspace = true
+tauri = { workspace = true }
 tauri-plugin-dialog.workspace = true
-tokio = { workspace = true, features = ["macros", "rt", "sync"] }
+tauri-plugin-updater.workspace = true
+tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 tracing.workspace = true
 ts-rs.workspace = true
 uniconvert-core.workspace = true
