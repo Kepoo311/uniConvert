@@ -8,7 +8,7 @@
 //
 // Contoh:
 //   node scripts/latest-json.mjs target/release/bundle/nsis 0.1.1 \
-//     https://github.com/kepox/uniconvert-rilis/releases/download/v0.1.1 \
+//     https://github.com/Kepoo311/uniConvert/releases/download/v0.1.1 \
 //     latest.json "Perbaikan antrean"
 
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";

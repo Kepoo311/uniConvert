@@ -18,10 +18,8 @@ use crate::error::CommandError;
 use crate::events::{EVENT_UPDATE_AVAILABLE, EVENT_UPDATE_PROGRESS};
 use crate::state::AppState;
 
-/// Penanda placeholder yang harus diganti pemilik proyek (lihat docs/RILIS.md).
-const PENANDA_ENDPOINT: &str = "GANTI-OWNER";
-/// Penanda placeholder kunci publik.
-const PENANDA_KUNCI: &str = "GANTI_DENGAN_KUNCI_PUBLIK";
+/// Penanda nilai contoh yang harus diganti pemilik proyek (lihat docs/RILIS.md).
+const PENANDA_CONTOH: &str = "GANTI";
 
 /// Informasi pembaruan yang dikirim ke UI.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, ts_rs::TS)]
@@ -164,11 +162,11 @@ fn konfigurasi_placeholder(app: &AppHandle) -> bool {
             daftar
                 .iter()
                 .filter_map(|item| item.as_str())
-                .any(|alamat| alamat.contains(PENANDA_ENDPOINT))
+                .any(|alamat| alamat.contains(PENANDA_CONTOH))
         })
         .unwrap_or(true);
 
-    kunci.trim().is_empty() || kunci.contains(PENANDA_KUNCI) || endpoint_placeholder
+    kunci.trim().is_empty() || kunci.contains(PENANDA_CONTOH) || endpoint_placeholder
 }
 
 /// Memeriksa pembaruan; **tidak** memasang apa pun (PRD bagian 7).

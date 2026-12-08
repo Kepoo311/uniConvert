@@ -48,38 +48,50 @@ Perintah ini menanyakan kata sandi (boleh dikosongkan) dan menulis:
 2. **Cadangan offline**: dua salinan di media berbeda (mis. flashdisk + folder
    terenkripsi). Tanpa kunci ini Anda tidak bisa menerbitkan pembaruan lagi.
 
-Bila memakai `gh` CLI:
+Bila memakai `gh` CLI (belum terpasang di laptop ini; pasang opsional dengan
+`winget install --id GitHub.cli`, atau isi secret lewat **Settings → Secrets and
+variables → Actions** di GitHub):
 
 ```powershell
 gh secret set TAURI_SIGNING_PRIVATE_KEY --body (Get-Content "$env:USERPROFILE\uniconvert-updater.key" -Raw)
 gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD
 ```
 
-### 2.3 Membuat repositori rilis publik
+### 2.3 Repositori rilis: dipakai repo ini sendiri ("jalur A")
 
-Endpoint updater harus bisa diakses tanpa autentikasi, sedangkan repo kode bisa
-tetap privat. Karena itu rilis dipublikasikan ke repo terpisah yang **publik**.
+Repo kode **`Kepoo311/uniConvert` sudah publik**, sedangkan syarat PRD untuk
+memisahkan repo rilis hanya berlaku bila kode ingin tetap privat. Karena itu
+aset rilis diterbitkan di repo yang sama:
 
-```powershell
-# 1. Buat repo kosong bernama mis. "uniconvert-rilis" (publik) di GitHub.
-# 2. Di repo kode ini, set variabel dan secret:
-gh variable set RILIS_REPO --body "kepox/uniconvert-rilis"
-gh secret set RILIS_TOKEN        # PAT classic dengan scope "repo" (atau fine-grained: Contents read/write pada repo rilis)
+```
+https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json
 ```
 
-`RILIS_TOKEN` adalah token yang boleh menulis release di repo rilis. Token
-bawaan `GITHUB_TOKEN` hanya berlaku untuk repo tempat workflow berjalan, jadi
-tidak bisa dipakai untuk repo rilis terpisah.
+Konsekuensinya: **tidak perlu** repo rilis baru, variabel `RILIS_REPO`, atau
+token `RILIS_TOKEN`. Workflow memakai `GITHUB_TOKEN` bawaan
+(`permissions: contents: write` pada job `rilis`).
 
-### 2.4 Mengisi endpoint dan kunci publik di aplikasi
+**Batasannya:** alamat `latest.json` tertanam di dalam biner. Jika repo ini
+diprivatkan, di-rename, atau dihapus, semua versi yang sudah terpasang akan
+gagal memeriksa pembaruan dan setiap mesin butuh pemasangan manual sekali.
+Karena itu: **jangan privatkan repo ini** setelah rilis pertama. Bila suatu saat
+harus dipisah, buat repo rilis publik, ubah `endpoints` di `tauri.conf.json`,
+terbitkan versi baru, lalu pasang manual di tiap mesin (versi lama tidak bisa
+diarahkan ulang dari jauh).
 
-Ganti dua placeholder di `src-tauri/tauri.conf.json`:
+Tidak ada langkah tambahan yang perlu Anda lakukan di sini selain memastikan
+repo tetap publik.
+
+### 2.4 Mengisi kunci publik di aplikasi
+
+`endpoints` sudah menunjuk repo ini. Yang masih perlu diganti hanya `pubkey` di
+`src-tauri/tauri.conf.json`:
 
 ```json
 "plugins": {
   "updater": {
     "endpoints": [
-      "https://github.com/kepox/uniconvert-rilis/releases/latest/download/latest.json"
+      "https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json"
     ],
     "pubkey": "<isi berkas uniconvert-updater.key.pub>",
     "windows": { "installMode": "passive" }
@@ -87,9 +99,9 @@ Ganti dua placeholder di `src-tauri/tauri.conf.json`:
 }
 ```
 
-Selama masih berisi `GANTI-OWNER` / `GANTI_DENGAN_KUNCI_PUBLIK`, aplikasi
-menjawab dengan pesan "Pemeriksaan pembaruan belum dikonfigurasi" dan tidak
-pernah mencoba memasang apa pun.
+Selama `pubkey` masih berisi `GANTI_DENGAN_KUNCI_PUBLIK`, aplikasi menjawab
+"Pemeriksaan pembaruan belum dikonfigurasi" dan tidak pernah mencoba memasang
+apa pun.
 
 ## 3. Prosedur rilis (setiap versi baru)
 
@@ -119,7 +131,7 @@ Setelah tag di-push, workflow **Rilis** berjalan:
 1. Job `gerbang` menjalankan fmt, clippy, seluruh tes Rust/UI, dan build UI.
 2. Job `rilis` (butuh gerbang hijau) membangun installer bertanda tangan via
    `tauri-apps/tauri-action`, menyusun `latest.json`, lalu menerbitkannya ke
-   `RILIS_REPO` sebagai release `vX.Y.Z` yang ditandai **latest**.
+   repo ini sebagai release `vX.Y.Z` yang ditandai **latest**.
 
 Aset yang diunggah: `UniConvert_X.Y.Z_x64-setup.exe`, berkas `.sig`, dan
 `latest.json`.
@@ -127,8 +139,15 @@ Aset yang diunggah: `UniConvert_X.Y.Z_x64-setup.exe`, berkas `.sig`, dan
 ## 4. Verifikasi setelah rilis
 
 ```powershell
-gh release view v0.1.1 --repo kepox/uniconvert-rilis
-Invoke-RestMethod https://github.com/kepox/uniconvert-rilis/releases/latest/download/latest.json
+# Tanpa gh (gh belum terpasang): cek lewat API publik
+Invoke-RestMethod https://api.github.com/repos/Kepoo311/uniConvert/releases/latest |
+  Select-Object tag_name, published_at, @{n='aset';e={$_.assets.name -join ', '}}
+
+# Manifest yang dibaca aplikasi
+Invoke-RestMethod https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json
+
+# Bila gh sudah dipasang
+gh release view v0.1.1
 ```
 
 Pastikan `version` benar dan `platforms.windows-x86_64` (atau
@@ -144,7 +163,8 @@ versi baru terbuka.
 | --- | --- |
 | Job `gerbang` merah | Perbaiki kode, commit, buat tag **baru** (`v0.1.2`); jangan memakai ulang tag yang gagal. |
 | Build gagal karena kunci | Periksa `TAURI_SIGNING_PRIVATE_KEY` (isi teks kunci, bukan path) dan sandi. Jalankan ulang workflow (*Re-run all jobs*) — aman, tidak perlu tag baru. |
-| Release terbit tapi aset kurang | `gh release delete v0.1.1 --repo <RILIS_REPO> --yes`, lalu jalankan ulang workflow. |
+| Release terbit tapi aset kurang | Hapus rilisnya (`gh release delete v0.1.1 --yes`, atau lewat halaman Releases di GitHub), lalu jalankan ulang workflow (*Re-run all jobs*). |
+| Rilis tidak muncul sebagai *latest* | Rilis harus ditandai **Latest** (`gh release edit v0.1.1 --latest`); `.../releases/latest/download/...` hanya mengikuti rilis terbaru yang bukan draft/prerelease. |
 | `latest.json` salah (versi/url) | Perbaiki workflow/script, jalankan ulang workflow; klien hanya membaca aset terbaru. |
 | Versi baru bermasalah setelah dipasang | Terbitkan perbaikan dengan nomor **lebih tinggi**. Jangan menurunkan nomor versi: updater hanya menerima versi yang lebih besar. |
 | Kunci privat hilang | Pembaruan otomatis untuk pemasangan lama tidak bisa dilanjutkan. Buat kunci baru, ganti `pubkey`, sebarkan installer manual sekali. |

@@ -562,8 +562,9 @@ tanpa polling), tombol **Cek pembaruan** untuk manual.
 sekarang** dan **Nanti**, progress bar unduhan, pesan galat ramah.
 - **Tidak ada pemasangan otomatis**: `install_update` hanya dipanggil dari
 tombol; `dismiss_update` membuang tawaran.
-- `src-tauri/tauri.conf.json`: `plugins.updater` dengan endpoint + kunci publik
-placeholder (`GANTI-OWNER`, `GANTI_DENGAN_KUNCI_PUBLIK`), `installMode passive`.
+- `src-tauri/tauri.conf.json`: `plugins.updater` dengan endpoint final
+  `https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json`;
+  kunci publik masih placeholder (`GANTI_DENGAN_KUNCI_PUBLIK`), `installMode passive`.
 Selama placeholder, pemeriksaan berhenti dengan pesan jelas dan tidak pernah
 memasang apa pun.
 - `src-tauri/tauri.rilis.conf.json`: menyalakan `createUpdaterArtifacts` hanya
@@ -571,7 +572,7 @@ untuk CI/uji, supaya `npm run tauri build` lokal tidak menuntut kunci.
 - `.github/workflows/rilis.yml`: dipicu tag `v*`; job `gerbang` menjalankan
 seluruh gerbang kualitas, job `rilis` (butuh gerbang hijau) membangun via
 `tauri-apps/tauri-action`, menyusun `latest.json`, lalu menerbitkan release ke
-repositori rilis memakai `RILIS_REPO` + `RILIS_TOKEN`.
+repositori ini sendiri dengan `GITHUB_TOKEN` bawaan (keputusan "jalur A").
 - `scripts/latest-json.mjs` (menyusun manifest dari artefak + `.sig`) dan
 `scripts/sajikan-lokal.mjs` (server uji lokal).
 - Mode uji CLI: `--cek-update`, `--unduh-update`, `--laporan <berkas>` untuk
@@ -596,10 +597,14 @@ membuktikan alur tanpa mengklik UI.
 
 ### Batas dan risiko
 
-- Rilis sungguhan belum pernah dijalankan: butuh kunci + repositori rilis milik
+- Rilis sungguhan belum pernah dijalankan: butuh kunci tanda tangan dan secrets
   pemilik proyek. Workflow sudah ditulis tetapi belum dieksekusi di GitHub.
 - Langkah klik 0.1.0 ? 0.1.1 (memasang installer) harus dilakukan manual karena
   memasang aplikasi mengubah sistem.
+- Rilis memakai repositori ini sendiri ("jalur A") karena repo sudah publik.
+  Endpoint tertanam di biner: **repo tidak boleh diprivatkan atau di-rename**
+  setelah rilis pertama, karena semua versi terpasang akan kehilangan jalur
+  pembaruan dan butuh pemasangan manual sekali.
 - Updater menerima versi yang lebih tinggi saja; rollback dilakukan dengan
   menerbitkan versi baru, bukan menurunkan nomor versi.
 - Tanpa sertifikat code signing, SmartScreen tetap memperingatkan saat pemasangan

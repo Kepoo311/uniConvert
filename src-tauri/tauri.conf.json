@@ -48,7 +48,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/GANTI-OWNER/GANTI-REPO-RILIS/releases/latest/download/latest.json"
+        "https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json"
       ],
       "pubkey": "GANTI_DENGAN_KUNCI_PUBLIK_MINISIGN",
       "windows": {

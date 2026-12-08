@@ -1,7 +1,11 @@
 name: Rilis
 
-# Rilis dipicu tag `v*` (mis. v0.1.1). Semua gerbang kualitas dijalankan dulu;
+# Rilis dipicu tag `v*` (mis. v0.1.0). Semua gerbang kualitas dijalankan dulu;
 # job rilis tidak berjalan bila ada yang gagal (PRD bagian 7).
+#
+# Repositori kode ini publik, jadi aset rilis diterbitkan di repo yang sama
+# (keputusan "jalur A", lihat docs/RILIS.md bagian 2.3). Tidak perlu token
+# tambahan: `GITHUB_TOKEN` bawaan sudah cukup.
 on:
   push:
     tags: ["v*"]
@@ -60,9 +64,8 @@ jobs:
     name: Bangun, tanda tangani, terbitkan
     needs: gerbang
     runs-on: windows-latest
-    env:
-      # Repositori rilis publik (isi di Settings > Variables).
-      RILIS_REPO: ${{ vars.RILIS_REPO }}
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -104,23 +107,22 @@ jobs:
           node scripts/latest-json.mjs `
             "target/release/bundle/nsis" `
             $versi `
-            "https://github.com/$env:RILIS_REPO/releases/download/$tag" `
+            "https://github.com/${{ github.repository }}/releases/download/$tag" `
             "latest.json" `
             $catatan
 
-      - name: Terbitkan ke repositori rilis
+      - name: Terbitkan ke repositori ini
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.RILIS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if (-not $env:RILIS_REPO) { throw "Variabel RILIS_REPO belum diisi." }
           $tag = "${{ github.ref_name }}"
+          $catatan = (git log -1 --pretty=%B).Trim()
           $berkas = @()
           $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*setup.exe" | ForEach-Object { $_.FullName }
           $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*.sig" | ForEach-Object { $_.FullName }
           $berkas += (Resolve-Path "latest.json").Path
           gh release create $tag @berkas `
-            --repo $env:RILIS_REPO `
             --title "UniConvert $tag" `
             --notes $catatan `
             --latest
