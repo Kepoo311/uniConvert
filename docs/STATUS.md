@@ -545,3 +545,73 @@ cargo test -p uniconvert-core --test antrean memori -- --nocapture  # memori 1.0
 cargo test -p uniconvert --test antrean_campuran                    # batch gambar + PDF nyata
 npm test                                                            # termasuk 5.000 baris virtual
 ```
+
+## Tahap 4 - Auto-update dan rilis
+
+Status: **kode selesai dan teruji sebagian**; sisa langkah ada di tangan pemilik
+proyek (kunci, repositori rilis, secrets). Panduan lengkap: `docs/RILIS.md`.
+
+### Yang sudah dikerjakan (kode)
+
+- `tauri-plugin-updater` 2.14.1 terpasang; plugin didaftarkan di `run()`.
+- Command baru: `update_status`, `check_update`, `install_update`, `dismiss_update`.
+- Event baru: `update-available` (sesuai PRD 6.5) dan `update-progress`.
+- Pemeriksaan latar belakang 3 detik setelah start (tanpa menghalangi startup,
+tanpa polling), tombol **Cek pembaruan** untuk manual.
+- UI `Pembaruan.tsx`: versi terpasang, catatan perubahan, tombol **Pasang
+sekarang** dan **Nanti**, progress bar unduhan, pesan galat ramah.
+- **Tidak ada pemasangan otomatis**: `install_update` hanya dipanggil dari
+tombol; `dismiss_update` membuang tawaran.
+- `src-tauri/tauri.conf.json`: `plugins.updater` dengan endpoint + kunci publik
+placeholder (`GANTI-OWNER`, `GANTI_DENGAN_KUNCI_PUBLIK`), `installMode passive`.
+Selama placeholder, pemeriksaan berhenti dengan pesan jelas dan tidak pernah
+memasang apa pun.
+- `src-tauri/tauri.rilis.conf.json`: menyalakan `createUpdaterArtifacts` hanya
+untuk CI/uji, supaya `npm run tauri build` lokal tidak menuntut kunci.
+- `.github/workflows/rilis.yml`: dipicu tag `v*`; job `gerbang` menjalankan
+seluruh gerbang kualitas, job `rilis` (butuh gerbang hijau) membangun via
+`tauri-apps/tauri-action`, menyusun `latest.json`, lalu menerbitkan release ke
+repositori rilis memakai `RILIS_REPO` + `RILIS_TOKEN`.
+- `scripts/latest-json.mjs` (menyusun manifest dari artefak + `.sig`) dan
+`scripts/sajikan-lokal.mjs` (server uji lokal).
+- Mode uji CLI: `--cek-update`, `--unduh-update`, `--laporan <berkas>` untuk
+membuktikan alur tanpa mengklik UI.
+
+### Keputusan teknis
+
+1. **Updater dipakai lewat command Rust, bukan plugin JS.** Tidak ada dependensi
+   npm baru dan tidak ada izin JS tambahan; UI memanggil command seperti fitur lain.
+2. **Pemasangan selalu butuh persetujuan.** Pemeriksaan otomatis hanya
+   *menemukan*; tidak ada jalur kode yang memasang tanpa `install_update`.
+3. **`createUpdaterArtifacts` dipindah ke config terpisah** karena build lokal
+   tanpa kunci akan gagal bila dinyalakan di config utama.
+4. **Kait uji `UNICONVERT_UPDATER_ENDPOINT`/`_PUBKEY`** hanya mengganti tujuan
+   dan kunci publik; batas keamanan tetap tanda tangan paket (minisign), jadi
+   mengganti endpoint tidak melemahkan verifikasi.
+5. **`latest.json` memuat dua kunci platform** (`windows-x86_64` dan
+   `windows-x86_64-nsis`) agar cocok dengan instalasi NSIS.
+6. **`println!`/`eprintln!` diganti penulisan yang boleh gagal.** Biner Windows
+   bersubsystem GUI bisa tidak punya stdout/stderr; `println!` di situ panic dan
+   menjatuhkan proses (ditemukan saat uji CLI).
+
+### Batas dan risiko
+
+- Rilis sungguhan belum pernah dijalankan: butuh kunci + repositori rilis milik
+  pemilik proyek. Workflow sudah ditulis tetapi belum dieksekusi di GitHub.
+- Langkah klik 0.1.0 ? 0.1.1 (memasang installer) harus dilakukan manual karena
+  memasang aplikasi mengubah sistem.
+- Updater menerima versi yang lebih tinggi saja; rollback dilakukan dengan
+  menerbitkan versi baru, bukan menurunkan nomor versi.
+- Tanpa sertifikat code signing, SmartScreen tetap memperingatkan saat pemasangan
+  pertama (sudah dicatat di PRD bagian 7).
+
+### Cara memverifikasi ulang
+
+```powershell
+# 1. Gerbang kualitas
+cargo fmt --all --check; cargo clippy --all-targets -- -D warnings; cargo test --workspace
+npm run lint; npm test; npm run build
+
+# 2. Uji alur update dengan kunci uji + server lokal (docs/RILIS.md bagian 7)
+#    Hasil yang diharapkan: cek -> 0 "tersedia", unduh -> 0, paket dirusak -> 2 update_signature
+```

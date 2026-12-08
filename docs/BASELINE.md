@@ -318,3 +318,29 @@ Batas yang dipakai:
 | Percobaan nama bebas | 999 | Sebelum menyerah membuat `nama (2)`…`nama (1000)` |
 
 `target/` tetap hanya cache: yang dikirim ke pengguna adalah installer.
+
+## 13. Tahap 4 - auto-update dan rilis
+
+Semua angka diukur pada mesin ini.
+
+| Metrik | Hasil |
+| --- | --- |
+| Installer tanpa artefak updater (Tahap 3) | 2.522.781 byte (2,41 MiB) |
+| Installer dengan `createUpdaterArtifacts` | **3.323.665 byte (3,17 MiB)** versi 0.1.0; **3.329.929 byte (3,18 MiB)** versi 0.1.1 |
+| Berkas tanda tangan `.sig` | 440 byte per rilis |
+| Biner aplikasi (`uniconvert.exe`) | 11.463.680 byte (10,93 MiB) - naik ~2,2 MiB karena klien HTTP/TLS updater |
+| Beban installer terhadap target PRD 8.1 (< 15 MB) | aman, masih jauh di bawah batas |
+| Waktu pemeriksaan pembaruan (server lokal) | < 100 ms untuk `latest.json` 1 KB |
+
+Uji alur pembaruan yang dijalankan (biner 0.1.0, kunci uji, server lokal `http://127.0.0.1:8787`):
+
+| Skenario | Perintah | Hasil |
+| --- | --- | --- |
+| Deteksi versi baru | `uniconvert.exe --cek-update --laporan l1.json` | kode keluar 0, `{"status":"tersedia","versi_baru":"0.1.1"}` |
+| Unduh + verifikasi tanda tangan | `--unduh-update` | kode keluar 0, `paket_byte = 3.329.929` (seluruh paket diverifikasi) |
+| Tanda tangan diubah | `--unduh-update` | kode keluar 2, `kode = update_signature` |
+| **Paket dimodifikasi** (satu byte di tengah installer) | `--unduh-update` | kode keluar 2, `Paket pembaruan ditolak: The signature verification failed` |
+| Manifest dipulihkan | `--unduh-update` | kode keluar 0 lagi (bukan kegagalan permanen) |
+
+Catatan pengukuran: biner Windows memakai subsystem GUI, jadi keluaran uji ditulis ke
+berkas lewat `--laporan <berkas>`; kode keluar dibaca dengan `Start-Process -Wait -PassThru`.
