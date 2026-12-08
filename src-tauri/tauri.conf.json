@@ -50,7 +50,7 @@
       "endpoints": [
         "https://github.com/Kepoo311/uniConvert/releases/latest/download/latest.json"
       ],
-      "pubkey": "GANTI_DENGAN_KUNCI_PUBLIK_MINISIGN",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEI1MEUxNjNCRkZFMkM1NUMKUldSY3hlTC9PeFlPdGR6bGh3SGdncU5RVTFCTWw5Sy9PeUU4eFFPR0RON2dMN1g2QjVWTElDUUMK",
       "windows": {
         "installMode": "passive"
       }
