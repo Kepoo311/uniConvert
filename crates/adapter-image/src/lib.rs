@@ -12,9 +12,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Instant;
 use uniconvert_core::{
-    atomic_write, detect_format, ensure_not_overwriting_input, output_path, CancellationToken,
-    Capability, Component, ConvertError, ConvertJob, ConvertOutput, Converter, Format, Progress,
-    ProgressSender, Result,
+    atomic_write, convert_output_path, detect_format, ensure_not_overwriting_input, run_cpu,
+    CancellationToken, Capability, Component, ConvertError, ConvertJob, ConvertOutput, Converter,
+    Format, Progress, ProgressSender, Result,
 };
 
 /// Batas dimensi gambar agar berkas ekstrem tidak menghabiskan memori
@@ -81,17 +81,15 @@ impl Converter for ImageAdapter {
             });
         }
 
-        let output = output_path(&input_path, target, Path::new(&job.output_dir))?;
+        let output = convert_output_path(job, &input_path, target)?;
         ensure_not_overwriting_input(&input_path, &output)?;
 
         progress.send(Progress::new(&job.id, 10.0, "Membaca gambar"));
 
+        // Dekode/encode adalah pekerjaan CPU murni: jalankan di pool rayon
+        // (thread terbatas, prioritas di bawah normal) sesuai PRD 6.7/8.3.
         let jalur_baca = input_path.clone();
-        let gambar = tokio::task::spawn_blocking(move || decode_image(&jalur_baca))
-            .await
-            .map_err(|error| ConvertError::Internal {
-                reason: format!("tugas pembacaan gambar gagal: {error}"),
-            })??;
+        let gambar = run_cpu(move || decode_image(&jalur_baca)).await??;
 
         if cancel.is_cancelled() {
             return Err(ConvertError::Cancelled);
@@ -100,7 +98,7 @@ impl Converter for ImageAdapter {
         progress.send(Progress::new(&job.id, 70.0, "Menulis hasil"));
 
         let jalur_tulis = output.clone();
-        let bytes_written = tokio::task::spawn_blocking(move || {
+        let bytes_written = run_cpu(move || {
             atomic_write(&jalur_tulis, |writer| {
                 gambar.write_to(writer, ImageFormat::Png).map_err(|error| {
                     ConvertError::EncodeFailed {
@@ -110,10 +108,7 @@ impl Converter for ImageAdapter {
                 })
             })
         })
-        .await
-        .map_err(|error| ConvertError::Internal {
-            reason: format!("tugas penulisan hasil gagal: {error}"),
-        })??;
+        .await??;
 
         if cancel.is_cancelled() {
             return Err(ConvertError::Cancelled);

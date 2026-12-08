@@ -216,6 +216,7 @@ mod tests {
             page_ranges: Vec::new(),
             op: JobOp::Convert {
                 target: Format::Png,
+                output_name: None,
             },
             output_dir: tujuan.to_string(),
         }
@@ -345,6 +346,7 @@ mod tests {
         let mut permintaan = job(&masukan, &temp.path().display().to_string());
         permintaan.op = JobOp::Convert {
             target: Format::Pdf,
+            output_name: None,
         };
 
         let error = run_convert(

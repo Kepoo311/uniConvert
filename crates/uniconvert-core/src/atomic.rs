@@ -87,9 +87,36 @@ where
     Ok(bytes_written)
 }
 
+/// Menghapus berkas sementara milik proses ini yang tertinggal di `dir`.
+///
+/// Berkas sementara UniConvert selalu bernama `.uniconvert-<pid>-<n>-<nama>.tmp`.
+/// Ini jaring pengaman terakhir setelah antrean selesai (PRD: tidak ada berkas
+/// sementara yatim); penjagaan utama tetap `TempGuard` di [`atomic_write`].
+///
+/// Mengembalikan jumlah berkas yang berhasil dihapus.
+pub fn hapus_sampah_sementara(dir: &Path) -> usize {
+    let awalan = format!(".uniconvert-{}-", std::process::id());
+    let Ok(entri) = fs::read_dir(dir) else {
+        return 0;
+    };
+
+    let mut jumlah = 0;
+    for entri in entri.flatten() {
+        let nama = entri.file_name();
+        let Some(nama) = nama.to_str() else { continue };
+        if nama.starts_with(&awalan)
+            && nama.ends_with(".tmp")
+            && fs::remove_file(entri.path()).is_ok()
+        {
+            jumlah += 1;
+        }
+    }
+    jumlah
+}
+
 #[cfg(test)]
 mod tests {
-    use super::atomic_write;
+    use super::{atomic_write, hapus_sampah_sementara};
     use crate::testkit::TempDir;
     use crate::ConvertError;
     use std::io::Write;
@@ -149,6 +176,25 @@ mod tests {
         let error = atomic_write(&tujuan, |_| Ok(())).expect_err("harus gagal");
         assert!(matches!(error, ConvertError::OutputDirUnavailable { .. }));
         assert_eq!(error.code(), "output_dir_unavailable");
+    }
+
+    #[test]
+    fn berkas_sementara_yatim_dibersihkan() {
+        let temp = TempDir::new("atomic-yatim");
+        let yatim = temp.join(&format!(
+            ".uniconvert-{}-0-foto.png.tmp",
+            std::process::id()
+        ));
+        std::fs::write(&yatim, b"sisa").expect("tulis temp");
+        let milik_proses_lain = temp.join(".uniconvert-999-0-lain.png.tmp");
+        std::fs::write(&milik_proses_lain, b"sisa").expect("tulis temp");
+
+        assert_eq!(hapus_sampah_sementara(temp.path()), 1);
+        assert!(!yatim.exists());
+        assert!(
+            milik_proses_lain.exists(),
+            "berkas sementara proses lain tidak boleh disentuh"
+        );
     }
 
     fn jumlah_berkas_sementara(temp: &crate::testkit::TempDir) -> usize {

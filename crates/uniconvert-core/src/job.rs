@@ -12,6 +12,12 @@ pub enum JobOp {
     Convert {
         /// Format tujuan.
         target: Format,
+        /// Nama berkas hasil yang sudah ditentukan antrean (FR-05).
+        ///
+        /// `None` berarti nama masukan + ekstensi tujuan. Antrean mengisinya
+        /// setelah menerapkan pola nama dan kebijakan "berkas sudah ada".
+        #[serde(default)]
+        output_name: Option<String>,
     },
     /// Gabungkan banyak berkas menjadi satu PDF (PRD FR-07).
     Merge {
@@ -45,7 +51,18 @@ impl ConvertJob {
     /// Format tujuan bila operasi ini konversi biasa.
     pub fn convert_target(&self) -> Option<Format> {
         match self.op {
-            JobOp::Convert { target } => Some(target),
+            JobOp::Convert { target, .. } => Some(target),
+            JobOp::Merge { .. } => None,
+        }
+    }
+
+    /// Nama hasil yang sudah ditetapkan antrean, bila ada.
+    pub fn convert_output_name(&self) -> Option<&str> {
+        match &self.op {
+            JobOp::Convert { output_name, .. } => output_name
+                .as_deref()
+                .map(str::trim)
+                .filter(|nama| !nama.is_empty()),
             JobOp::Merge { .. } => None,
         }
     }
@@ -82,6 +99,7 @@ mod tests {
             page_ranges: Vec::new(),
             op: JobOp::Convert {
                 target: Format::Png,
+                output_name: None,
             },
             output_dir: "C:\\data\\hasil".to_string(),
         }
@@ -138,15 +156,45 @@ mod tests {
     fn operasi_berserialisasi_sebagai_kunci_snake_case() {
         let konversi = serde_json::to_string(&JobOp::Convert {
             target: Format::Png,
+            output_name: None,
         })
         .expect("serialisasi op");
-        assert_eq!(konversi, r#"{"convert":{"target":"png"}}"#);
+        assert_eq!(
+            konversi,
+            r#"{"convert":{"target":"png","output_name":null}}"#
+        );
 
         let merge = serde_json::to_string(&JobOp::Merge {
             output_name: Some("a.pdf".to_string()),
         })
         .expect("serialisasi op");
         assert_eq!(merge, r#"{"merge":{"output_name":"a.pdf"}}"#);
+    }
+
+    #[test]
+    fn nama_hasil_konversi_dibaca_dari_operasi() {
+        let mut job = contoh_job();
+        assert_eq!(job.convert_output_name(), None);
+
+        job.op = JobOp::Convert {
+            target: Format::Png,
+            output_name: Some("  foto-baru.png  ".to_string()),
+        };
+        assert_eq!(job.convert_output_name(), Some("foto-baru.png"));
+
+        job.op = JobOp::Convert {
+            target: Format::Png,
+            output_name: Some("   ".to_string()),
+        };
+        assert_eq!(job.convert_output_name(), None, "nama kosong diabaikan");
+    }
+
+    #[test]
+    fn output_name_boleh_tidak_ada_pada_json_lama() {
+        let json = r#"{"id":"x","inputs":["a.jpg"],"op":{"convert":{"target":"png"}},"output_dir":"C:\\"}"#;
+        let job: ConvertJob = serde_json::from_str(json).expect("deserialisasi job lama");
+        assert_eq!(job.convert_output_name(), None);
+        assert_eq!(job.convert_target(), Some(Format::Png));
     }
 
     #[test]

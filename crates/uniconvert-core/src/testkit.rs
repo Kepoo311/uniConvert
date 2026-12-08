@@ -71,7 +71,16 @@ impl StubConverter {
 
     fn nama_hasil(job: &crate::ConvertJob, pertama: &Path) -> Result<String, crate::ConvertError> {
         match job.op {
-            crate::JobOp::Convert { target } => crate::naming::output_file_name(pertama, target),
+            crate::JobOp::Convert { target, .. } => {
+                let jalur = crate::convert_output_path(job, pertama, target)?;
+                let nama = jalur
+                    .file_name()
+                    .and_then(|nama| nama.to_str())
+                    .ok_or_else(|| crate::ConvertError::Internal {
+                        reason: format!("nama hasil tidak valid: {}", jalur.display()),
+                    })?;
+                Ok(nama.to_string())
+            }
             crate::JobOp::Merge { .. } => Ok(job.merge_output_name().to_string()),
         }
     }

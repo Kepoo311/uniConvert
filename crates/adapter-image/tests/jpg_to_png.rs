@@ -66,6 +66,7 @@ fn job(masukan: &Path, tujuan: &Path) -> ConvertJob {
         page_ranges: Vec::new(),
         op: JobOp::Convert {
             target: Format::Png,
+            output_name: None,
         },
         output_dir: tujuan.display().to_string(),
     }

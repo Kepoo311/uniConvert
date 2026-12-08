@@ -79,7 +79,7 @@ impl PdfAdapter {
         let token = cancel.clone();
         let output_untuk_tugas = output.clone();
 
-        let bytes_written = tokio::task::spawn_blocking(move || -> Result<u64, ConvertError> {
+        let bytes_written = uniconvert_core::run_cpu(move || -> Result<u64, ConvertError> {
             let lapor = |persen: f32, pesan: &str| {
                 pelapor.send(Progress::new(job_id.clone(), persen, pesan));
             };
@@ -100,10 +100,7 @@ impl PdfAdapter {
                 Ok(())
             })
         })
-        .await
-        .map_err(|error| ConvertError::Internal {
-            reason: format!("tugas penggabungan berhenti: {error}"),
-        })??;
+        .await??;
 
         Ok(ConvertOutput {
             output_path: output.display().to_string(),
@@ -140,7 +137,7 @@ impl Converter for PdfAdapter {
     ) -> Result<ConvertOutput, ConvertError> {
         match job.op {
             JobOp::Merge { .. } => self.gabung(job, progress, cancel).await,
-            JobOp::Convert { target } => Err(ConvertError::UnsupportedConversion {
+            JobOp::Convert { target, .. } => Err(ConvertError::UnsupportedConversion {
                 from: Format::Pdf,
                 to: target,
             }),
