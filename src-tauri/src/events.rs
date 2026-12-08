@@ -12,6 +12,10 @@ pub const EVENT_JOB_PROGRESS: &str = "job-progress";
 pub const EVENT_JOB_FINISHED: &str = "job-finished";
 /// Nama event pekerjaan gagal.
 pub const EVENT_JOB_FAILED: &str = "job-failed";
+/// Nama event status satu item antrean (Tahap 3).
+pub const EVENT_QUEUE_ITEM: &str = "queue-item";
+/// Nama event antrean selesai seluruhnya.
+pub const EVENT_QUEUE_FINISHED: &str = "queue-finished";
 
 /// Progres satu pekerjaan.
 #[derive(Debug, Clone, Serialize, Deserialize, ts_rs::TS)]
@@ -56,5 +60,11 @@ mod tests {
         assert_eq!(EVENT_JOB_PROGRESS, "job-progress");
         assert_eq!(EVENT_JOB_FINISHED, "job-finished");
         assert_eq!(EVENT_JOB_FAILED, "job-failed");
+    }
+
+    #[test]
+    fn nama_event_antrean_tetap_stabil() {
+        assert_eq!(super::EVENT_QUEUE_ITEM, "queue-item");
+        assert_eq!(super::EVENT_QUEUE_FINISHED, "queue-finished");
     }
 }

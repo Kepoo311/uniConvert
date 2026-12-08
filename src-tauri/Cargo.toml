@@ -27,3 +27,7 @@ tokio = { workspace = true, features = ["macros", "rt", "sync"] }
 tracing.workspace = true
 ts-rs.workspace = true
 uniconvert-core.workspace = true
+
+[dev-dependencies]
+# Tes antrean campuran memakai adapter nyata + runtime multi-thread.
+tokio = { workspace = true, features = ["macros", "rt", "rt-multi-thread"] }

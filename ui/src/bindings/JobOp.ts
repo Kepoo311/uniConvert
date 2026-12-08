@@ -8,7 +8,14 @@ export type JobOp = { "convert": {
 /**
  * Format tujuan.
  */
-target: Format, } } | { "merge": { 
+target: Format, 
+/**
+ * Nama berkas hasil yang sudah ditentukan antrean (FR-05).
+ *
+ * `None` berarti nama masukan + ekstensi tujuan. Antrean mengisinya
+ * setelah menerapkan pola nama dan kebijakan "berkas sudah ada".
+ */
+output_name: string | null, } } | { "merge": { 
 /**
  * Nama berkas hasil. `None` berarti `gabungan.pdf`.
  */
