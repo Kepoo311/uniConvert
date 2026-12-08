@@ -548,8 +548,9 @@ npm test                                                            # termasuk 5
 
 ## Tahap 4 - Auto-update dan rilis
 
-Status: **kode selesai dan teruji sebagian**; sisa langkah ada di tangan pemilik
-proyek (kunci, repositori rilis, secrets). Panduan lengkap: `docs/RILIS.md`.
+Status: **selesai** - rilis `v0.1.0` sudah terbit di repo ini (tag, installer, `.sig`,
+`latest.json`), dan `v0.1.1` dipakai untuk menguji pembaruan 0.1.0 -> 0.1.1.
+Panduan lengkap: `docs/RILIS.md`.
 
 ### Yang sudah dikerjakan (kode)
 
@@ -597,8 +598,8 @@ membuktikan alur tanpa mengklik UI.
 
 ### Batas dan risiko
 
-- Rilis sungguhan belum pernah dijalankan: butuh kunci tanda tangan dan secrets
-  pemilik proyek. Workflow sudah ditulis tetapi belum dieksekusi di GitHub.
+- Rilis publik sudah berjalan dua kali: `v0.1.0` (2026-12-08, run 48022108517) dan
+  `v0.1.1` (run 48024949759), keduanya lewat workflow bertanda tangan.
 - Langkah klik 0.1.0 ? 0.1.1 (memasang installer) harus dilakukan manual karena
   memasang aplikasi mengubah sistem.
 - Rilis memakai repositori ini sendiri ("jalur A") karena repo sudah publik.

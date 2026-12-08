@@ -313,9 +313,9 @@ Batas yang dipakai:
 | Batas | Nilai | Alasan |
 | --- | --- | --- |
 | Berkas per antrean | 5.000 | PRD 8.3 (UI harus sanggup 5.000) dan menjaga saluran kerja bounded |
-| Pekerja paralel | 1–64, bawaan core fisik - 1 | PRD 8.3 |
-| Rotasi log | 2 MiB × 3 berkas | Cukup untuk menelusuri masalah tanpa memakan disk |
-| Percobaan nama bebas | 999 | Sebelum menyerah membuat `nama (2)`…`nama (1000)` |
+| Pekerja paralel | 1ï¿½64, bawaan core fisik - 1 | PRD 8.3 |
+| Rotasi log | 2 MiB ï¿½ 3 berkas | Cukup untuk menelusuri masalah tanpa memakan disk |
+| Percobaan nama bebas | 999 | Sebelum menyerah membuat `nama (2)`ï¿½`nama (1000)` |
 
 `target/` tetap hanya cache: yang dikirim ke pengguna adalah installer.
 
@@ -331,6 +331,42 @@ Semua angka diukur pada mesin ini.
 | Biner aplikasi (`uniconvert.exe`) | 11.463.680 byte (10,93 MiB) - naik ~2,2 MiB karena klien HTTP/TLS updater |
 | Beban installer terhadap target PRD 8.1 (< 15 MB) | aman, masih jauh di bawah batas |
 | Waktu pemeriksaan pembaruan (server lokal) | < 100 ms untuk `latest.json` 1 KB |
+
+
+### 13.1 Rilis publik pertama (`v0.1.0`)
+
+Diterbitkan 2026-12-08 oleh workflow `Rilis` (run 48022108517), diunduh ulang lalu
+diverifikasi terhadap aset di GitHub:
+
+| Aset | Ukuran | SHA-256 (dari GitHub) |
+| --- | --- | --- |
+| `UniConvert_0.1.0_x64-setup.exe` | 3.335.848 byte (3,18 MiB) | `389889f603ef4bc3bdef2f9d3b82bda324abf0795d78dc75d9d0292f06d27961` |
+| `UniConvert_0.1.0_x64-setup.exe.sig` | 440 byte | `235c2b333faaf8d1cd284ba85e7737b0d27360471909a573c2afcf28ad850bea` |
+| `latest.json` | 1.368 byte | `9283b1ac5c499195ba09d7bd35c3384353dd4d5fc17c5b7e228d0243fe503d22` |
+
+- SHA-256 unduhan lokal sama dengan digest yang dilaporkan GitHub; isi `.sig` yang
+  diunduh sama dengan `signature` di `latest.json`.
+- Biner 0.1.0 hasil build lokal (endpoint rilis asli, `pubkey` asli):
+  `--cek-update` â†’ `{"status":"terbaru","versi_sekarang":"0.1.0"}`, kode keluar 0.
+- Waktu job: gerbang kualitas Â±3 menit, build + tanda tangan + terbit Â±8 menit
+  (total Â±11 menit per rilis).
+
+### 13.2 Uji pembaruan 0.1.0 -> 0.1.1 dari rilis publik
+
+Biner 0.1.0 hasil build lokal (endpoint `github.com/Kepoo311/uniConvert`, `pubkey`
+asli) dijalankan menghadap rilis publik, bukan server uji:
+
+| Skenario | Perintah | Hasil |
+| --- | --- | --- |
+| Deteksi versi baru | `--cek-update --laporan cek2.json` | exit 0, `{"status":"tersedia","versi_baru":"0.1.1","versi_sekarang":"0.1.0"}` |
+| Unduh + verifikasi tanda tangan | `--unduh-update --laporan unduh2.json` | exit 0, `paket_byte = 3.322.904` (seluruh paket diverifikasi kunci publik asli) |
+| Rilis `v0.1.1` | aset GitHub | installer 3.322.904 byte (3,17 MiB), `.sig` 440 byte, `latest.json` menunjuk 0.1.1 |
+
+Klik **Pasang sekarang** (pemasangan NSIS yang mengubah sistem) belum dijalankan;
+status terakhir dicatat di `docs/STATUS.md`.
+
+
+
 
 Uji alur pembaruan yang dijalankan (biner 0.1.0, kunci uji, server lokal `http://127.0.0.1:8787`):
 
