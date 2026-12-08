@@ -155,13 +155,21 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          $ErrorActionPreference = 'Stop'
           $tag = "${{ github.ref_name }}"
-          $catatan = (git log -1 --pretty=%B).Trim()
+          $folder = "target/release/bundle/nsis"
+
+          $installer = @(Get-ChildItem -LiteralPath $folder -Filter "*setup.exe" -File)
+          if ($installer.Count -eq 0) { throw "Installer NSIS tidak ditemukan di $folder." }
+          $tanda = @(Get-ChildItem -LiteralPath $folder -Filter "*.sig" -File)
+          if ($tanda.Count -eq 0) { throw "Berkas .sig tidak ditemukan; tanda tangan gagal." }
+          $manifest = (Resolve-Path -LiteralPath "latest.json").Path
+
           $berkas = @()
-          $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*setup.exe" | ForEach-Object { $_.FullName }
-          $berkas += Get-ChildItem "target/release/bundle/nsis" -Filter "*.sig" | ForEach-Object { $_.FullName }
-          $berkas += (Resolve-Path "latest.json").Path
-          gh release create $tag @berkas `
-            --title "UniConvert $tag" `
-            --notes $catatan `
-            --latest
+          $berkas += $installer.FullName
+          $berkas += $tanda.FullName
+          $berkas += $manifest
+          foreach ($b in $berkas) { Write-Output ("aset: " + $b) }
+
+          git log -1 --pretty=%B | Set-Content -LiteralPath "catatan-rilis.txt" -Encoding utf8
+          gh release create $tag @berkas --title "UniConvert $tag" --notes-file "catatan-rilis.txt" --latest
