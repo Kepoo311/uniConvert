@@ -466,3 +466,82 @@ npm run bindings                                                         # regen
 pengguna `rahasia`) yang dibuat sekali dengan qpdf; perintahnya ada di
 `docs/BASELINE.md` bagian 10. qpdf bukan bagian aplikasi dan tidak dibundel.
 
+
+## Tahap 3 - Antrean dan batch
+
+Status: **selesai** untuk lingkup PRD FR-04, FR-05, FR-09, 6.7, dan 8.3.
+
+### Yang dibangun
+
+- **Scheduler** di `crates/uniconvert-core/src/queue.rs`: `run_queue` + `QueueControl`.
+  Semua item direncanakan dulu (folder, pola nama, kebijakan berkas ada), lalu
+  dijalankan oleh `parallelism` pekerja; saluran kerja *bounded*
+  (`parallelism * 2`), batas 5.000 item sekali jalan.
+- **Pool CPU** di `crates/uniconvert-core/src/cpu.rs` (`rayon`, bawaan core fisik
+  - 1, maks 64) dengan prioritas thread *below normal* lewat crate kecil
+  `crates/thread-priority` (satu-satunya FFI di proyek, ber-`unsafe` dengan
+  alasan tertulis; crate lain tetap `#![forbid(unsafe_code)]`).
+- **Status per job**: `queued`, `running`, `done`, `failed`, `skipped`,
+  `cancelled`; progres persen; jeda/lanjut; batal.
+- **Isolasi kegagalan**: job dijalankan lewat `tokio::spawn` sehingga panic
+  tertangkap sebagai `JoinError`; panic di pekerjaan CPU ditangkap
+  `catch_unwind` di `run_cpu`.
+- **Pengaturan keluaran**: folder tujuan, pola nama (`{nama}`, `{nomor}`,
+  `{format}`), kebijakan `timpa/lewati/ganti nama` (bawaan: ganti nama).
+- **Penulisan atomik**: tetap lewat `atomic_write`; ditambah
+  `hapus_sampah_sementara()` sebagai jaring pengaman berkas sementara yatim.
+- **Log**: `tracing` ke `%APPDATA%\com.kepox.uniconvert\uniconvert.log`,
+  rotasi 2 MiB x 3 berkas (`crates/uniconvert-core/src/log.rs`).
+- **UI**: tab **Antrean** dengan daftar *virtualized* (`AntreanList`), progres
+  per baris, tombol Mulai/Jeda/Lanjut/Batal, ringkasan akhir + saran perbaikan.
+  Progres lewat event `queue-item` dan `queue-finished` (tanpa polling).
+- **Command baru**: `queue_defaults`, `start_queue`, `pause_queue`,
+  `resume_queue`, `cancel_queue`.
+
+### Keputusan teknis
+
+1. **Jeda hanya menahan pekerjaan baru.** Job yang sedang berjalan diselesaikan
+   agar tidak ada hasil setengah jadi. Menghentikan job di tengah butuh
+   dukungan pembatalan di setiap adapter (sudah ada) dan akan menghapus hasil
+   yang hampir selesai.
+2. **Pembatalan memakai satu `CancellationToken`** yang dibagikan ke semua job
+   aktif (sudah ada sejak Tahap 1), plus penandaan sisa antrean sebagai
+   `cancelled`. Jadi batal benar-benar menghentikan pekerjaan, bukan sekadar
+   menyembunyikan progres.
+3. **Rayon meng-abort proses bila panic lolos ke worker** (ditemukan saat tes).
+   Karena itu `run_cpu` menangkap panic dengan `catch_unwind` dan mengubahnya
+   menjadi error; jika tidak, satu berkas rusak bisa menjatuhkan aplikasi dan
+   melanggar PRD 6.7.
+4. **Bounded queue**: jumlah pekerja = jumlah slot paralel, dan saluran kerja
+   dibatasi `2 x pekerja`. Tidak ada 5.000 task yang dibuat sekaligus.
+5. **Nama hasil ditentukan antrean** (`JobOp::Convert { output_name }`), bukan
+   adapter, supaya pola nama dan kebijakan "berkas sudah ada" berlaku seragam
+   untuk semua adapter. Adapter hanya menulis ke jalur yang diberikan.
+6. **Bawaan kebijakan "ganti nama"**, bukan timpa: lebih aman untuk pemakaian
+   batch besar dan tetap bisa diubah pengguna.
+7. **Event baru `queue-item`/`queue-finished`** ditambahkan karena
+   `job-progress` tidak membawa status akhir per berkas. Event lama tetap
+   dipakai untuk konversi tunggal, jadi tidak ada yang rusak.
+8. **Test-only crate `uji-konversi`**: bisa memaksa gagal/panic/lambat/disk
+   penuh tanpa bergantung pada adapter nyata. Crate ini juga memuat pengukur
+   memori puncak (FFI, dev-only).
+
+### Batas dan risiko
+
+- Jeda/batal tidak menghentikan `run_cpu` yang sedang berjalan (pekerjaan CPU
+  pendek); pembatalan diperiksa di titik-titik aman milik adapter.
+- Antrean hanya untuk operasi konversi satu-berkas; merge tetap lewat tab
+  Gabung PDF.
+- Kebijakan "lewati" memeriksa keberadaan berkas saat perencanaan; berkas yang
+  muncul kemudian (mis. dari antrean lain) tetap bisa tertimpa bila pengguna
+  memilih "timpa".
+- Nama berkas Unicode dan jalur > 260 karakter sudah diuji lolos di Windows 11.
+
+### Cara mengukur ulang
+
+```powershell
+cargo test -p uniconvert-core --test antrean                       # 14 tes antrean
+cargo test -p uniconvert-core --test antrean memori -- --nocapture  # memori 1.000 berkas
+cargo test -p uniconvert --test antrean_campuran                    # batch gambar + PDF nyata
+npm test                                                            # termasuk 5.000 baris virtual
+```

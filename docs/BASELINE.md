@@ -292,3 +292,29 @@ atau hapus `target\debug` secara berkala.
 
 
 
+
+## 12. Tahap 3 - antrean batch
+
+Semua angka di bawah **diukur**, bukan diperkirakan.
+
+| Metrik | Hasil | Cara ukur |
+| --- | --- | --- |
+| Tes Rust (workspace) | bertambah sesuai daftar di laporan tahap | `cargo test --workspace` |
+| Tes antrean (integrasi core) | 14 tes | `cargo test -p uniconvert-core --test antrean` |
+| Tes batch campuran adapter nyata | 3 JPG ? PNG selesai, 2 PDF gagal rapi | `cargo test -p uniconvert --test antrean_campuran` |
+| Memori puncak antrean 1.000 berkas | **8,2 MB** (proses tes, sebelum 5,2 MB) | `cargo test -p uniconvert-core --test antrean memori -- --nocapture` |
+| Durasi antrean 1.000 berkas kecil | **1,34 s** | tes yang sama |
+| Jumlah baris DOM untuk 5.000 berkas | **< 60 baris** (13 terlihat + overscan) | `npm test` (`AntreanList.test.tsx`) |
+| Bundle UI setelah panel antrean | 262,13 kB JS (gzip 79,16 kB), CSS 5,45 kB | `npm run build` |
+| Berkas sementara yatim setelah antrean | **0** (semua skenario, termasuk batal/disk penuh) | tes antrean |
+
+Batas yang dipakai:
+
+| Batas | Nilai | Alasan |
+| --- | --- | --- |
+| Berkas per antrean | 5.000 | PRD 8.3 (UI harus sanggup 5.000) dan menjaga saluran kerja bounded |
+| Pekerja paralel | 1–64, bawaan core fisik - 1 | PRD 8.3 |
+| Rotasi log | 2 MiB × 3 berkas | Cukup untuk menelusuri masalah tanpa memakan disk |
+| Percobaan nama bebas | 999 | Sebelum menyerah membuat `nama (2)`…`nama (1000)` |
+
+`target/` tetap hanya cache: yang dikirim ke pengguna adalah installer.
