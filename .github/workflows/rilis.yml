@@ -85,7 +85,33 @@ jobs:
       - name: Pasang dependensi UI
         run: npm ci
 
-      # tauri-action membangun installer + artefak updater. `--config` menyalakan
+      # Gagal cepat dengan pesan jelas: tanpa kunci, `tauri build` baru berhenti
+      # setelah kompilasi selesai (±10 menit) dengan galat yang membingungkan.
+      - name: Periksa kunci tanda tangan
+        shell: pwsh
+        env:
+          KUNCI: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:KUNCI)) {
+            throw "Secret TAURI_SIGNING_PRIVATE_KEY kosong. Lihat docs/RILIS.md bagian 2.2."
+          }
+          if ($env:KUNCI -match '^[A-Za-z]:\\|^\.\.?[\\/]|^/|^\$') {
+            throw "Isi secret TAURI_SIGNING_PRIVATE_KEY berupa PATH, bukan isi kunci. Tempel seluruh isi berkas .key."
+          }
+          Write-Output ("kunci terbaca, panjang " + $env:KUNCI.Trim().Length + " karakter")
+
+      # Kunci publik di aplikasi harus sudah diisi; bila masih contoh, rilis akan
+      # terbit tetapi ditolak semua klien, jadi lebih baik berhenti sekarang.
+      - name: Periksa kunci publik di tauri.conf.json
+        shell: pwsh
+        run: |
+          $konfigurasi = Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json
+          $pubkey = $konfigurasi.plugins.updater.pubkey
+          if ([string]::IsNullOrWhiteSpace($pubkey) -or $pubkey -match 'GANTI') {
+            throw "plugins.updater.pubkey di src-tauri/tauri.conf.json masih placeholder. Lihat docs/RILIS.md bagian 2.4."
+          }
+          $endpoint = @($konfigurasi.plugins.updater.endpoints)[0]
+          Write-Output ("endpoint: " + $endpoint)
       # createUpdaterArtifacts hanya di CI supaya build lokal tidak menuntut kunci.
       - name: Build bertanda tangan (tauri-action)
         uses: tauri-apps/tauri-action@v1
