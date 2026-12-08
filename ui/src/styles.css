@@ -337,3 +337,99 @@ code {
   color: var(--text);
 }
 
+
+/* --- Antrean batch (Tahap 3) --- */
+.antrean-daftar {
+  overflow-y: auto;
+  border: 1px solid #2a2f3a;
+  border-radius: 8px;
+  background: #14181f;
+  contain: strict;
+}
+
+.antrean-isi {
+  position: relative;
+  width: 100%;
+}
+
+.antrean-baris {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  border-bottom: 1px solid #1f242c;
+  font-size: 13px;
+}
+
+.antrean-nomor {
+  width: 44px;
+  color: #6f7a8a;
+  text-align: right;
+  flex: none;
+}
+
+.antrean-nama {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.antrean-pilih,
+.antrean-target {
+  width: 76px;
+  flex: none;
+}
+
+.antrean-status {
+  width: 84px;
+  flex: none;
+  color: #9aa5b4;
+}
+
+.antrean-progres {
+  width: 120px;
+  height: 6px;
+  flex: none;
+  background: #232a35;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.antrean-progres-isi {
+  display: block;
+  height: 100%;
+  background: #4b8bff;
+  transition: width 120ms linear;
+}
+
+.antrean-persen {
+  width: 44px;
+  flex: none;
+  text-align: right;
+  color: #6f7a8a;
+}
+
+.antrean-hapus {
+  flex: none;
+  padding: 2px 8px;
+  line-height: 1;
+}
+
+.status-failed .antrean-status {
+  color: #ff7a7a;
+}
+
+.status-done .antrean-status {
+  color: #61d095;
+}
+
+.status-cancelled .antrean-status,
+.status-skipped .antrean-status {
+  color: #c9a227;
+}

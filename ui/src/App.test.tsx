@@ -18,6 +18,18 @@ vi.mock("./api", async (importOriginal) => {
     onDragDrop: vi.fn(async () => () => {}),
     pickFile: vi.fn(),
     pickOutputDir: vi.fn(),
+    queueDefaults: vi.fn(async () => ({
+      parallelism: 3,
+      max_items: 5000,
+      physical_cores: 4,
+      name_pattern: "{nama}",
+    })),
+    startQueue: vi.fn(async () => {}),
+    pauseQueue: vi.fn(async () => true),
+    resumeQueue: vi.fn(async () => true),
+    cancelQueue: vi.fn(async () => true),
+    onQueueItem: vi.fn(async () => () => {}),
+    onQueueFinished: vi.fn(async () => () => {}),
   };
 });
 
@@ -68,7 +80,7 @@ describe("App", () => {
     const job = vi.mocked(api.convertFile).mock.calls[0]?.[0];
     expect(job?.inputs).toEqual([BERKAS_CONTOH]);
     expect(job?.page_ranges).toEqual([]);
-    expect(job?.op).toEqual({ convert: { target: "png" } });
+    expect(job?.op).toEqual({ convert: { target: "png", output_name: null } });
     expect(job?.output_dir).toBe("C:\\data");
 
     expect(await screen.findByRole("status")).toHaveTextContent("foto.png");

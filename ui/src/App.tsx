@@ -1,14 +1,16 @@
 import { useState } from "react";
 
+import AntreanPanel from "./AntreanPanel";
 import KonversiPanel from "./KonversiPanel";
 import MergePanel from "./MergePanel";
 
 /** Mode kerja aplikasi. */
-type Tab = "konversi" | "gabung";
+type Tab = "konversi" | "gabung" | "antrean";
 
 const TAB: { id: Tab; label: string }[] = [
   { id: "konversi", label: "Konversi" },
   { id: "gabung", label: "Gabung PDF" },
+  { id: "antrean", label: "Antrean" },
 ];
 
 export default function App() {
@@ -48,7 +50,9 @@ export default function App() {
         id={`panel-${tab}`}
         aria-labelledby={`tab-${tab}`}
       >
-        {tab === "konversi" ? <KonversiPanel /> : <MergePanel />}
+        {tab === "konversi" ? <KonversiPanel /> : null}
+        {tab === "gabung" ? <MergePanel /> : null}
+        {tab === "antrean" ? <AntreanPanel /> : null}
       </div>
 
       <footer>UniConvert 0.1.0 · berjalan offline · tema gelap</footer>

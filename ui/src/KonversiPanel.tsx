@@ -154,7 +154,7 @@ export default function KonversiPanel() {
         id: buatIdJob(),
         inputs: [berkas],
         page_ranges: [],
-        op: { convert: { target } },
+        op: { convert: { target, output_name: null } },
         output_dir: folderTujuan,
       });
       setHasil(output);

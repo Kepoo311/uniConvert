@@ -13,6 +13,10 @@ import type { ConvertJob } from "./bindings/ConvertJob";
 import type { ConvertOutput } from "./bindings/ConvertOutput";
 import type { Format } from "./bindings/Format";
 import type { JobProgressEvent } from "./bindings/JobProgressEvent";
+import type { QueueDefaults } from "./bindings/QueueDefaults";
+import type { QueueItemUpdate } from "./bindings/QueueItemUpdate";
+import type { QueueRequest } from "./bindings/QueueRequest";
+import type { QueueSummary } from "./bindings/QueueSummary";
 import type { TargetsResult } from "./bindings/TargetsResult";
 
 /** Format masukan yang terdeteksi beserta target konversi yang valid. */
@@ -40,6 +44,45 @@ export function onJobProgress(
   handler: (event: JobProgressEvent) => void,
 ): Promise<UnlistenFn> {
   return listen<JobProgressEvent>("job-progress", (event) => handler(event.payload));
+}
+
+/** Nilai bawaan antrean: jumlah pekerja, batas berkas, pola nama. */
+export function queueDefaults(): Promise<QueueDefaults> {
+  return invoke<QueueDefaults>("queue_defaults");
+}
+
+/** Memulai antrean; hasil dilaporkan lewat event, bukan nilai kembali. */
+export function startQueue(request: QueueRequest): Promise<void> {
+  return invoke<void>("start_queue", { request });
+}
+
+/** Menahan pekerjaan baru pada antrean yang berjalan. */
+export function pauseQueue(): Promise<boolean> {
+  return invoke<boolean>("pause_queue");
+}
+
+/** Melanjutkan antrean setelah jeda. */
+export function resumeQueue(): Promise<boolean> {
+  return invoke<boolean>("resume_queue");
+}
+
+/** Membatalkan antrean yang berjalan. */
+export function cancelQueue(): Promise<boolean> {
+  return invoke<boolean>("cancel_queue");
+}
+
+/** Berlangganan status satu item antrean (event `queue-item`). */
+export function onQueueItem(
+  handler: (event: QueueItemUpdate) => void,
+): Promise<UnlistenFn> {
+  return listen<QueueItemUpdate>("queue-item", (event) => handler(event.payload));
+}
+
+/** Berlangganan ringkasan akhir antrean (event `queue-finished`). */
+export function onQueueFinished(
+  handler: (summary: QueueSummary) => void,
+): Promise<UnlistenFn> {
+  return listen<QueueSummary>("queue-finished", (event) => handler(event.payload));
 }
 
 /** Berlangganan berkas yang dijatuhkan ke jendela aplikasi. */
