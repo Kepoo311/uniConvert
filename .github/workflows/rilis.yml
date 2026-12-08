@@ -95,10 +95,23 @@ jobs:
           if ([string]::IsNullOrWhiteSpace($env:KUNCI)) {
             throw "Secret TAURI_SIGNING_PRIVATE_KEY kosong. Lihat docs/RILIS.md bagian 2.2."
           }
-          if ($env:KUNCI -match '^[A-Za-z]:\\|^\.\.?[\\/]|^/|^\$') {
+          $isi = $env:KUNCI.Trim()
+          if ($isi -match '^[A-Za-z]:\\|^\.\.?[\\/]|^/|^\$') {
             throw "Isi secret TAURI_SIGNING_PRIVATE_KEY berupa PATH, bukan isi kunci. Tempel seluruh isi berkas .key."
           }
-          Write-Output ("kunci terbaca, panjang " + $env:KUNCI.Trim().Length + " karakter")
+          try {
+            $byte = [Convert]::FromBase64String($isi)
+          } catch {
+            throw ("Secret TAURI_SIGNING_PRIVATE_KEY bukan base64 sah (panjang " + $isi.Length + " karakter, sisa bagi 4 = " + ($isi.Length % 4) + "). Salin ulang seluruh isi berkas .key tanpa terpotong.")
+          }
+          $teks = [Text.Encoding]::UTF8.GetString($byte)
+          if ($teks -match 'minisign public key') {
+            throw "Secret berisi KUNCI PUBLIK (.key.pub). Yang dibutuhkan isi berkas .key."
+          }
+          if ($teks -notmatch 'secret key') {
+            throw "Isi secret bukan kunci privat minisign: hasil decode tidak memuat 'secret key'."
+          }
+          Write-Output ("kunci privat sah, " + $byte.Length + " byte")
 
       # Kunci publik di aplikasi harus sudah diisi; bila masih contoh, rilis akan
       # terbit tetapi ditolak semua klien, jadi lebih baik berhenti sekarang.
